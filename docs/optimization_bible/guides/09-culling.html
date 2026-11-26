@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Level 9: Culling - Game Optimization Bible</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fafbfc;--surface:#ffffff;--surface2:#f1f4f8;--ink:#0f172a;--muted:#546074;--line:#e0e5ec;
+  --accent:#0b6e99;--accent-ink:#ffffff;--code-bg:#eef2f7;--shadow:rgba(15,23,42,.10);
+  --r-artist:#b8326a;--r-dev:#2a63d4;--r-both:#5e6b7d;
+  --good:#17794a;--bad:#b3261e;
+  --bar-a:#0b6e99;--bar-b:#5aa0c0;--bar-c:#a9cde0;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --display:"Space Grotesk","Inter",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1117;--surface:#151b23;--surface2:#1c2430;--ink:#e8edf3;--muted:#9aa7b8;--line:#2a3441;
+    --accent:#5cc8e8;--accent-ink:#0d1117;--code-bg:#1c2430;--shadow:rgba(0,0,0,.5);
+    --r-artist:#f27bb0;--r-dev:#7aa7ff;--r-both:#9aa7b8;
+    --good:#5fd08f;--bad:#ff8c85;
+    --bar-a:#5cc8e8;--bar-b:#3b8fb0;--bar-c:#24566c;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1117;--surface:#151b23;--surface2:#1c2430;--ink:#e8edf3;--muted:#9aa7b8;--line:#2a3441;
+  --accent:#5cc8e8;--accent-ink:#0d1117;--code-bg:#1c2430;--shadow:rgba(0,0,0,.5);
+  --r-artist:#f27bb0;--r-dev:#7aa7ff;--r-both:#9aa7b8;
+  --good:#5fd08f;--bad:#ff8c85;
+  --bar-a:#5cc8e8;--bar-b:#3b8fb0;--bar-c:#24566c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 80px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+a{color:var(--accent)}
+.prog{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;background:transparent;z-index:40}
+.prog i{display:block;height:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0)}
+.wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:960px){.wrap{grid-template-columns:190px minmax(0,1fr);gap:48px}}
+h1,h2,h3,h4{font-family:var(--display);font-weight:600;line-height:1.2;letter-spacing:-.01em}
+.hero{grid-column:1/-1;padding:8px 0 4px;max-width:62ch}
+.hero h1{margin:0 0 8px;font-size:clamp(2rem,6vw,2.8rem);font-weight:700}
+.hero p{margin:0 0 14px;color:var(--muted)}
+.filter{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--surface);gap:2px}
+.filter button{font:inherit;font-size:.95rem;font-weight:500;min-height:40px;padding:4px 16px;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
+.filter button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+nav.toc{min-width:0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 3px);z-index:30;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:0;padding:6px 0}
+nav.toc ol{display:flex;gap:6px;overflow-x:auto;margin:0;padding:2px;list-style:none}
+nav.toc a{display:flex;gap:6px;align-items:center;white-space:nowrap;min-height:40px;padding:2px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);text-decoration:none;font-size:.9rem}
+nav.toc a b{font-family:var(--mono);font-weight:500;color:var(--accent);font-size:.85rem}
+nav.toc a:hover{color:var(--ink);border-color:var(--muted)}
+@media (min-width:960px){
+  nav.toc{align-self:start;min-width:0;max-width:190px;margin:0;padding:0;border:0;background:transparent;top:calc(env(safe-area-inset-top,0px) + 24px)}
+  nav.toc ol{flex-direction:column;overflow:visible;gap:0;border-left:1px solid var(--line)}
+  nav.toc a{border:0;border-radius:0;background:transparent;min-height:34px;padding:6px 12px;margin-left:-1px;border-left:2px solid transparent;white-space:normal;align-items:flex-start;line-height:1.35;overflow-wrap:anywhere}
+  nav.toc a:hover{border-left-color:var(--accent)}
+}
+main{min-width:0}
+section.lvl{padding:40px 0 8px;border-top:1px solid var(--line);scroll-margin-top:64px;min-width:0}
+@media (min-width:960px){section.lvl{scroll-margin-top:16px}}
+section.lvl:first-of-type{border-top:0}
+.eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:.85rem;color:var(--muted);margin:0 0 4px}
+.eyebrow b{font-family:var(--mono);font-weight:500;color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+.bars{display:inline-flex;gap:3px;align-items:center}
+.bars i{width:14px;height:6px;border-radius:2px;background:var(--line);display:inline-block}
+.bars i.on{background:var(--accent)}
+section.lvl h2{margin:0 0 6px;font-size:clamp(1.6rem,4.5vw,2.1rem)}
+.why{margin:0 0 20px;color:var(--muted);max-width:60ch;font-size:1.05rem}
+p{margin:0 0 12px;max-width:60ch}
+.grp{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0 0 24px;align-items:start}
+@media (min-width:860px){.grp.has-img{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px}}
+.grp h3{margin:0 0 6px;font-size:1.05rem;grid-column:1/-1}
+figure.shot{margin:0;min-width:0}
+.zoom{display:block;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:zoom-in;overflow:hidden;box-shadow:0 2px 10px var(--shadow);max-width:100%}
+.zoom img{display:block;width:auto;height:auto;max-width:100%;max-height:480px}
+figure.shot figcaption{font-size:.88rem;color:var(--muted);margin-top:6px;max-width:60ch}
+ol.steps{margin:0;padding:0;list-style:none;min-width:0}
+ol.steps li{position:relative;padding:6px 0 6px 38px;margin:0;max-width:60ch}
+ol.steps li::before{content:attr(data-n);position:absolute;left:0;top:7px;width:26px;height:26px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);font-family:var(--mono);font-size:.8rem;display:grid;place-items:center;color:var(--ink)}
+.role{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:8px}
+.role::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--r-both)}
+.role.artist::before{background:var(--r-artist)}.role.dev::before{background:var(--r-dev)}
+.role.artist{color:var(--r-artist)}.role.dev{color:var(--r-dev)}
+.dd{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:0 0 12px;overflow:hidden}
+@media (min-width:640px){.dd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.dd>div{padding:10px 14px;display:flex;gap:10px;align-items:flex-start;min-width:0}
+.dd>div+div{border-top:1px solid var(--line)}
+@media (min-width:640px){.dd>div+div{border-top:0;border-left:1px solid var(--line)}}
+.dd svg{width:20px;height:20px;flex:none;margin-top:3px}
+.dd .do svg{fill:var(--good)}.dd .dont svg{fill:var(--bad)}
+.dd b{display:block;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+.dd .do b{color:var(--good)}.dd .dont b{color:var(--bad)}
+.dd span.t{display:block;min-width:0;overflow-wrap:anywhere}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+.stats div{flex:1 1 110px;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 12px}
+.stats .num{display:block;font-family:var(--display);font-weight:600;font-size:1.6rem;line-height:1.2}
+.stats .l{color:var(--muted);font-size:.88rem}
+details.more{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+details.more>summary{cursor:pointer;font-weight:500;padding:10px 14px;min-height:44px;list-style:none;display:flex;align-items:center;gap:10px;color:var(--accent)}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"+";font-family:var(--mono);width:20px;text-align:center}
+details.more[open]>summary::before{content:"-"}
+details.more>div{padding:0 14px 8px;border-top:1px solid var(--line);padding-top:12px}
+details.more h4{margin:14px 0 6px;font-size:1rem}
+details.more ul{margin:0 0 12px;padding-left:20px}
+details.more li{margin:0 0 6px;max-width:60ch}
+.note{background:var(--surface2);border-left:3px solid var(--accent);padding:8px 12px;border-radius:0 8px 8px 0;margin:0 0 12px;max-width:60ch}
+code,.menu{font-family:var(--mono);font-size:.84em;background:var(--code-bg);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;margin:0 0 14px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:480px;font-size:.95rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--surface2);font-weight:600}
+tr:last-child td{border-bottom:0}
+caption{caption-side:top;text-align:left;padding:8px 12px;font-weight:600;color:var(--muted)}
+figure.diagram{margin:0 0 14px}
+figure.diagram svg{width:100%;height:auto;max-width:520px;display:block}
+figure.diagram figcaption{font-size:.88rem;color:var(--muted);margin-top:4px}
+svg text{font-family:var(--font)}
+.sb{fill:var(--surface2);stroke:var(--line);stroke-width:1.5}
+.sbar1{fill:var(--bar-a)}.sbar2{fill:var(--bar-b)}.sbar3{fill:var(--bar-c)}
+.st{fill:var(--ink);font-size:13px;font-weight:500}
+.sm{fill:var(--muted);font-size:11px}
+.check{list-style:none;padding:0;margin:0}
+.check li{margin:0 0 4px;max-width:none}
+.check label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;min-height:32px}
+.check input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--accent)}
+.xp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 16px;background:var(--surface)}
+.xp b{font-family:var(--display);font-size:1.2rem}
+.xp .bar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;margin-top:8px}
+.xp .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0 0 16px}
+@media (min-width:760px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.cols>div{min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--surface)}
+.cols h3{margin:0 0 8px;font-size:1.05rem}
+.cols ul{margin:0;padding-left:20px}
+button.reset{font:inherit;font-size:.95rem;padding:8px 16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;cursor:pointer;min-height:44px}
+button.reset:hover{border-color:var(--muted)}
+dialog.lb{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:12px;max-width:min(96vw,1240px);max-height:94vh;overflow:auto}
+dialog.lb::backdrop{background:rgba(8,12,18,.72)}
+dialog.lb img{display:block;max-width:100%;height:auto;margin:0 auto}
+dialog.lb p{margin:8px 0 0;font-size:.9rem;color:var(--muted)}
+dialog.lb .close{position:sticky;top:0;float:right;font:inherit;font-size:.95rem;min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer;margin:0 0 8px 8px}
+footer{grid-column:1/-1;color:var(--muted);font-size:.9rem;max-width:60ch;padding-top:16px;border-top:1px solid var(--line)}
+
+.ib{display:block;position:relative;width:fit-content;max-width:100%;margin:0 auto;line-height:0}
+.mk{position:absolute;min-height:20px;border:3px solid var(--accent);border-radius:6px;background:color-mix(in srgb,var(--accent) 14%,transparent);pointer-events:none}
+.mk b{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:600 11px/18px var(--mono);text-align:center}
+@media (max-width:640px){.mk{min-height:12px;border-width:2px}.mk b{width:14px;height:14px;font-size:9px;line-height:14px;right:2px}}
+dialog.lb .ib img{max-width:calc(min(96vw,1240px) - 40px);max-height:80vh;width:auto;height:auto}
+
+.pairfig{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0 0 18px}
+@media (min-width:640px){.pairfig{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.pf{min-width:0}
+.pl{display:flex;gap:8px;align-items:center;margin:0 0 6px;font-weight:600;font-size:.95rem}
+.pl svg{width:20px;height:20px;flex:none}
+.pf.good .pl{color:var(--good)}.pf.good .pl svg{fill:var(--good)}
+.pf.bad .pl{color:var(--bad)}.pf.bad .pl svg{fill:var(--bad)}
+.pairfig .zoom img{max-height:360px}
+.wide{max-width:640px;margin:0 0 18px}
+:root{--guide-bg:#c2410c;--guide-hover:#9a3412;--guide-ink:#ffffff;--guide-border:#9a3412}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--guide-bg:#fb923c;--guide-hover:#fdba74;--guide-ink:#0d1117;--guide-border:#ea580c}}
+:root[data-theme="dark"]{--guide-bg:#fb923c;--guide-hover:#fdba74;--guide-ink:#0d1117;--guide-border:#ea580c}
+.deep-link{display:flex;justify-content:center;margin:22px 0 8px}
+.deep-link a{display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:44px;padding:11px 22px;border:1px solid var(--guide-border);border-radius:999px;background:var(--guide-bg);color:var(--guide-ink);text-decoration:none;text-align:center;font-size:.96rem;font-weight:700;line-height:1.35;box-shadow:0 3px 10px var(--shadow);transition:background-color .15s ease,transform .15s ease,box-shadow .15s ease}
+.deep-link a:hover{background:var(--guide-hover);border-color:var(--guide-hover);transform:translateY(-1px);box-shadow:0 5px 14px var(--shadow)}
+.deep-link a:focus-visible{outline:3px solid var(--guide-bg);outline-offset:3px;border-radius:999px}
+.guide-fig{margin:16px 0;min-width:0;max-width:720px}
+.guide-fig .ib{display:block;position:relative;width:fit-content;max-width:100%;margin:0;line-height:0;overflow:visible}
+.guide-fig img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 2px 10px var(--shadow)}
+.guide-fig figcaption{font-size:.88rem;color:var(--muted);margin-top:6px;max-width:60ch}
+.guide-top{grid-column:1/-1;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.guide-top a{display:inline-flex;align-items:center;min-height:40px;font-size:.95rem;font-weight:500;text-decoration:none}
+.guide-top a:hover{text-decoration:underline}
+main.guide ul,main.guide ol{margin:0 0 12px;padding-left:20px}
+main.guide li{margin:0 0 6px;max-width:60ch}
+.guide-nav{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:16px 0 0;border-top:1px solid var(--line)}
+.guide-nav a{display:inline-flex;align-items:center;max-width:100%;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-decoration:none;font-size:.95rem;font-weight:500}
+.guide-nav a:hover{border-color:var(--accent);background:var(--surface2)}
+</style>
+</head><body>
+<div class="wrap">
+<div class="guide-top"><a href="../index.html#culling">Back to main guide (Level 9)</a></div>
+<header class="hero"><p class="eyebrow"><b>Level 9 Deep Dive</b></p><h1>Culling</h1><p class="lead">This guide explains how frustum culling, baked occlusion culling, and Unity 6 GPU Occlusion Culling stop the GPU from drawing objects hidden behind walls.</p></header>
+<nav class="toc" aria-label="Sections"><ol><li><a href="#s1"><b>1</b>What happens under the hood</a></li><li><a href="#s2"><b>2</b>Step-by-step in Unity 6000.3 URP</a></li><li><a href="#s3"><b>3</b>Key settings explained</a></li><li><a href="#s4"><b>4</b>Common mistakes and traps</a></li><li><a href="#s5"><b>5</b>How to verify it worked</a></li></ol></nav>
+<main class="guide">
+<section class="lvl" id="s1"><h2>What happens under the hood</h2><p><b>Frustum culling</b> runs automatically on every Camera. Before rendering, Unity checks each object bounding box against the camera view cone (frustum) and skips anything outside the view or past the <code>Far Clip Plane</code>. However, frustum culling still draws objects that are inside the view cone even if a solid brick wall sits right in front of them.</p><p><b>Occlusion culling</b> skips those hidden objects before their draw calls reach the GPU. Unity 6.0 to 6.3 supports two paths:</p><ul><li><b>Baked (CPU/Umbra) Occlusion Culling:</b> You mark static walls and props in the Editor and click <code>Bake</code>. Unity builds a visibility cell grid. At runtime, the CPU looks up which objects are visible from the camera cell. Note: Baked occlusion culling is <b>not deprecated in Unity 6.0 to 6.3</b>. Official Unity docs deprecate it starting in <b>Unity 6.7</b> (hidden in new 6.7+ projects) in favor of GPU Occlusion Culling.</li><li><b>GPU Occlusion Culling (Unity 6000.1+, verified in 6000.3 URP):</b> Needs no bake. The GPU tests object bounding boxes dynamically each frame against depth buffers on the GPU. It is conservative (if unsure, it draws the object) and adds compute work, so it can slow down frames if very little geometry is actually hidden.</li></ul></section>
+<section class="lvl" id="s2"><h2>Step-by-step in Unity 6000.3 URP</h2><p><b>Option A: Baked Occlusion Culling (CPU)</b></p><ol><li>Lower <code>Far Clip Plane</code> on your <code>Camera</code> component and verify <code>Occlusion Culling</code> is ticked (on by default).</li><li>Keep large walls, floors, and buildings as solid, opaque, closed meshes, and keep small props as separate GameObjects.</li><li>Select fixed objects in the Hierarchy and use the Inspector <code>Static</code> dropdown (or the Occlusion window <code>Object</code> tab): mark solid walls and floors as <code>Occluder Static</code> (plus <code>Occludee Static</code>), and mark fixed props as <code>Occludee Static</code>. Do not mark transparent glass, foliage, or fences as occluders.</li><li>Open <span class="menu">Window &gt; Rendering &gt; Occlusion Culling</span>, open the <code>Bake</code> tab, set starting values for your level size, and click <code>Bake</code>. Re-bake whenever you move walls.</li></ol><figure class="guide-fig"><span class="ib"><img src="../img/u15b_occlusion_object.png" width="1200" height="1168" alt="Unity Occlusion window Object tab showing Occluder Static and Occludee Static checkboxes" loading="lazy"><span class="mk" data-role="dev" role="img" aria-label="1: Occluder Static and Occludee Static" style="left:0.83%;top:31.51%;width:36.92%;height:8.73%"><b>1</b></span></span><figcaption>Use the Occlusion window Object tab to mark solid walls as Occluder Static and static props as Occludee Static.</figcaption></figure><figure class="guide-fig"><span class="ib"><img src="../img/u25_occlusion_bake_tab.png" width="1120" height="1456" alt="Unity Occlusion window Bake tab showing Smallest Occluder, Smallest Hole, and Backface Threshold" loading="lazy"><span class="mk" data-role="dev" role="img" aria-label="1: Bake tab" style="left:42.41%;top:8.79%;width:7.32%;height:3.16%"><b>1</b></span><span class="mk" data-role="dev" role="img" aria-label="2: Smallest Occluder and Smallest Hole" style="left:0.71%;top:23.49%;width:98.57%;height:5.91%"><b>2</b></span><span class="mk" data-role="dev" role="img" aria-label="3: Bake button" style="left:82.50%;top:96.15%;width:16.43%;height:2.88%"><b>3</b></span></span><figcaption>The Occlusion Bake tab lets you tune Smallest Occluder, Smallest Hole, and Backface Threshold before baking.</figcaption></figure><p><b>Option B: GPU Occlusion Culling (Unity 6.1+ / 6.3 URP, no bake)</b></p><ol><li>Complete the Level 10 prerequisites: set your Universal Renderer <code>Rendering Path</code> to <code>Forward+</code> (or <code>Deferred+</code>), set <span class="menu">Project Settings &gt; Graphics &gt; Shader Stripping &gt; Batch Renderer Group Variants</span> to <code>Keep All</code>, and set <code>GPU Resident Drawer</code> to <code>Instanced Drawing</code> with <code>SRP Batcher</code> enabled in your active URP Asset. (Requires compute shaders, so it does not run on OpenGL ES.)</li><li>In the active URP Asset under <code>Rendering</code>, tick <code>GPU Occlusion Culling</code>.</li></ol></section>
+<section class="lvl" id="s3"><h2>Key settings explained</h2><div class="scroll"><table><caption>Baked Occlusion Bake tab and static vs dynamic rules</caption><thead><tr><th>Setting / Role</th><th>Default / Rule</th><th>Meaning and starting values</th></tr></thead><tbody><tr><td><code>Smallest Occluder</code></td><td>Default <code>5</code> m</td><td>Smallest object size in meters that can hide objects behind it. Small indoor level: <code>1 to 2 m</code>. Open outdoor level: <code>5 to 10+ m</code>.</td></tr><tr><td><code>Smallest Hole</code></td><td>Default <code>0.25</code> m</td><td>Narrowest doorway, window, or crack in meters the camera can see through. Small indoor: <code>0.1 to 0.25 m</code>. Open outdoor: <code>1 to 5+ m</code>.</td></tr><tr><td><code>Backface Threshold</code></td><td>Default <code>100</code></td><td>Drops bake cells that mostly see backfaces (<code>100</code> removes nothing). Lowering it (e.g. <code>90</code>) shrinks bake data but risks popping.</td></tr><tr><td><code>Occluder Static</code></td><td>Static walls, floors, cliffs</td><td>Must be opaque and non-moving (Mesh Renderer or Terrain). Example: solid concrete walls, closed building exteriors.</td></tr><tr><td><code>Occludee Static</code></td><td>Static props and furniture</td><td>Fixed objects hidden behind occluders without blocking view themselves. Example: chairs, crates, lamps, street signs.</td></tr><tr><td>Moving objects</td><td>Cannot be baked occluders</td><td>Moving objects (cars, characters) do NOT need <code>Occludee Static</code>. They are culled automatically by static occluders when <code>Dynamic Occlusion</code> is checked on their Renderer (on by default). Use an <code>Occlusion Portal</code> on movable doors or gates to open/close occlusion at runtime.</td></tr></tbody></table></div><p>For baked occlusion, pick the largest <code>Smallest Occluder</code> and <code>Smallest Hole</code> values that do not cause objects to pop in and out; smaller values grow bake times and memory size.</p></section>
+<section class="lvl" id="s4"><h2>Common mistakes and traps</h2><ul><li><b>Marking transparent glass, fences, or trees as <code>Occluder Static</code>:</b> Players see through the gaps, so Unity hides rooms or enemies that should still be visible.</li><li><b>Merging an entire building or street into one giant mesh:</b> If one corner of a huge merged mesh peeks into view, frustum and occlusion culling cannot hide the rest of it. Keep props and room modules separate.</li><li><b>Forgetting to re-bake after moving walls:</b> Stale occlusion data hides rooms where doorways moved or walls were deleted.</li><li><b>Turning on <code>GPU Occlusion Culling</code> in an empty or flat outdoor scene:</b> Because it runs a conservative GPU pass every frame, flat scenes with almost nothing occluded can lose frame time instead of gaining it.</li></ul></section>
+<section class="lvl" id="s5"><h2>How to verify it worked</h2><ol><li><b>Baked occlusion visual check:</b> Open <span class="menu">Window &gt; Rendering &gt; Occlusion Culling</span>, switch to the <code>Visualization</code> tab, select your Camera in the Hierarchy, and look in Scene view: props behind solid walls should disappear as you move the Camera around.</li><li><b>Stats comparison:</b> Open the Game view <code>Stats</code> panel and toggle <code>Occlusion Culling</code> on and off on the Camera. In an indoor scene, <code>Batches</code> and <code>Tris</code> should drop clearly when occlusion is enabled.</li><li><b>GPU Occlusion check:</b> Profile in a Development Build on device with <code>GPU Occlusion Culling</code> off vs on (using Profiler and Rendering Debugger / GPU timing) and keep it enabled only if total frame time improves.</li></ol><figure class="guide-fig"><img src="../img/u15c_occlusion_vis_bad.png" alt="Unity Scene view with Occlusion Visualization showing orange props behind the wall still rendered"><figcaption>Visualization tab (before fix): orange cubes and spheres behind the wall are still visible inside the camera frustum.</figcaption></figure><figure class="guide-fig"><img src="../img/u15c_occlusion_vis_good.png" alt="Unity Scene view with Occlusion Visualization showing props hidden behind the wall"><figcaption>Visualization tab (after fix): objects hidden behind the solid wall are culled from rendering.</figcaption></figure></section>
+</main>
+<nav class="guide-nav" aria-label="Guide navigation"><a href="08-lighting-shadows.html">Previous: Level 8 - Lighting and shadows</a><a href="../index.html#culling">Back to main guide (Level 9)</a><a href="10-big-scenes.html">Next: Level 10 - Big-scene rendering</a></nav>
+<footer><p>Checked in Unity 6000.3 (URP 17.3; GPU Occlusion Culling applies from 6000.1+) and Blender 4.2 or newer (checked in 5.3).</p></footer>
+</div>
+</body></html>

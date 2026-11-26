@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Level 5: UVs and textures - Game Optimization Bible</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fafbfc;--surface:#ffffff;--surface2:#f1f4f8;--ink:#0f172a;--muted:#546074;--line:#e0e5ec;
+  --accent:#0b6e99;--accent-ink:#ffffff;--code-bg:#eef2f7;--shadow:rgba(15,23,42,.10);
+  --r-artist:#b8326a;--r-dev:#2a63d4;--r-both:#5e6b7d;
+  --good:#17794a;--bad:#b3261e;
+  --bar-a:#0b6e99;--bar-b:#5aa0c0;--bar-c:#a9cde0;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --display:"Space Grotesk","Inter",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1117;--surface:#151b23;--surface2:#1c2430;--ink:#e8edf3;--muted:#9aa7b8;--line:#2a3441;
+    --accent:#5cc8e8;--accent-ink:#0d1117;--code-bg:#1c2430;--shadow:rgba(0,0,0,.5);
+    --r-artist:#f27bb0;--r-dev:#7aa7ff;--r-both:#9aa7b8;
+    --good:#5fd08f;--bad:#ff8c85;
+    --bar-a:#5cc8e8;--bar-b:#3b8fb0;--bar-c:#24566c;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1117;--surface:#151b23;--surface2:#1c2430;--ink:#e8edf3;--muted:#9aa7b8;--line:#2a3441;
+  --accent:#5cc8e8;--accent-ink:#0d1117;--code-bg:#1c2430;--shadow:rgba(0,0,0,.5);
+  --r-artist:#f27bb0;--r-dev:#7aa7ff;--r-both:#9aa7b8;
+  --good:#5fd08f;--bad:#ff8c85;
+  --bar-a:#5cc8e8;--bar-b:#3b8fb0;--bar-c:#24566c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 80px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+a{color:var(--accent)}
+.prog{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;background:transparent;z-index:40}
+.prog i{display:block;height:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0)}
+.wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:960px){.wrap{grid-template-columns:190px minmax(0,1fr);gap:48px}}
+h1,h2,h3,h4{font-family:var(--display);font-weight:600;line-height:1.2;letter-spacing:-.01em}
+.hero{grid-column:1/-1;padding:8px 0 4px;max-width:62ch}
+.hero h1{margin:0 0 8px;font-size:clamp(2rem,6vw,2.8rem);font-weight:700}
+.hero p{margin:0 0 14px;color:var(--muted)}
+.filter{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--surface);gap:2px}
+.filter button{font:inherit;font-size:.95rem;font-weight:500;min-height:40px;padding:4px 16px;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
+.filter button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+nav.toc{min-width:0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 3px);z-index:30;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:0;padding:6px 0}
+nav.toc ol{display:flex;gap:6px;overflow-x:auto;margin:0;padding:2px;list-style:none}
+nav.toc a{display:flex;gap:6px;align-items:center;white-space:nowrap;min-height:40px;padding:2px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);text-decoration:none;font-size:.9rem}
+nav.toc a b{font-family:var(--mono);font-weight:500;color:var(--accent);font-size:.85rem}
+nav.toc a:hover{color:var(--ink);border-color:var(--muted)}
+@media (min-width:960px){
+  nav.toc{align-self:start;min-width:0;max-width:190px;margin:0;padding:0;border:0;background:transparent;top:calc(env(safe-area-inset-top,0px) + 24px)}
+  nav.toc ol{flex-direction:column;overflow:visible;gap:0;border-left:1px solid var(--line)}
+  nav.toc a{border:0;border-radius:0;background:transparent;min-height:34px;padding:6px 12px;margin-left:-1px;border-left:2px solid transparent;white-space:normal;align-items:flex-start;line-height:1.35;overflow-wrap:anywhere}
+  nav.toc a:hover{border-left-color:var(--accent)}
+}
+main{min-width:0}
+section.lvl{padding:40px 0 8px;border-top:1px solid var(--line);scroll-margin-top:64px;min-width:0}
+@media (min-width:960px){section.lvl{scroll-margin-top:16px}}
+section.lvl:first-of-type{border-top:0}
+.eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:.85rem;color:var(--muted);margin:0 0 4px}
+.eyebrow b{font-family:var(--mono);font-weight:500;color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+.bars{display:inline-flex;gap:3px;align-items:center}
+.bars i{width:14px;height:6px;border-radius:2px;background:var(--line);display:inline-block}
+.bars i.on{background:var(--accent)}
+section.lvl h2{margin:0 0 6px;font-size:clamp(1.6rem,4.5vw,2.1rem)}
+.why{margin:0 0 20px;color:var(--muted);max-width:60ch;font-size:1.05rem}
+p{margin:0 0 12px;max-width:60ch}
+.grp{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0 0 24px;align-items:start}
+@media (min-width:860px){.grp.has-img{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px}}
+.grp h3{margin:0 0 6px;font-size:1.05rem;grid-column:1/-1}
+figure.shot{margin:0;min-width:0}
+.zoom{display:block;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:zoom-in;overflow:hidden;box-shadow:0 2px 10px var(--shadow);max-width:100%}
+.zoom img{display:block;width:auto;height:auto;max-width:100%;max-height:480px}
+figure.shot figcaption{font-size:.88rem;color:var(--muted);margin-top:6px;max-width:60ch}
+ol.steps{margin:0;padding:0;list-style:none;min-width:0}
+ol.steps li{position:relative;padding:6px 0 6px 38px;margin:0;max-width:60ch}
+ol.steps li::before{content:attr(data-n);position:absolute;left:0;top:7px;width:26px;height:26px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);font-family:var(--mono);font-size:.8rem;display:grid;place-items:center;color:var(--ink)}
+.role{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:8px}
+.role::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--r-both)}
+.role.artist::before{background:var(--r-artist)}.role.dev::before{background:var(--r-dev)}
+.role.artist{color:var(--r-artist)}.role.dev{color:var(--r-dev)}
+.dd{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:0 0 12px;overflow:hidden}
+@media (min-width:640px){.dd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.dd>div{padding:10px 14px;display:flex;gap:10px;align-items:flex-start;min-width:0}
+.dd>div+div{border-top:1px solid var(--line)}
+@media (min-width:640px){.dd>div+div{border-top:0;border-left:1px solid var(--line)}}
+.dd svg{width:20px;height:20px;flex:none;margin-top:3px}
+.dd .do svg{fill:var(--good)}.dd .dont svg{fill:var(--bad)}
+.dd b{display:block;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+.dd .do b{color:var(--good)}.dd .dont b{color:var(--bad)}
+.dd span.t{display:block;min-width:0;overflow-wrap:anywhere}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+.stats div{flex:1 1 110px;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 12px}
+.stats .num{display:block;font-family:var(--display);font-weight:600;font-size:1.6rem;line-height:1.2}
+.stats .l{color:var(--muted);font-size:.88rem}
+details.more{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+details.more>summary{cursor:pointer;font-weight:500;padding:10px 14px;min-height:44px;list-style:none;display:flex;align-items:center;gap:10px;color:var(--accent)}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"+";font-family:var(--mono);width:20px;text-align:center}
+details.more[open]>summary::before{content:"-"}
+details.more>div{padding:0 14px 8px;border-top:1px solid var(--line);padding-top:12px}
+details.more h4{margin:14px 0 6px;font-size:1rem}
+details.more ul{margin:0 0 12px;padding-left:20px}
+details.more li{margin:0 0 6px;max-width:60ch}
+.note{background:var(--surface2);border-left:3px solid var(--accent);padding:8px 12px;border-radius:0 8px 8px 0;margin:0 0 12px;max-width:60ch}
+code,.menu{font-family:var(--mono);font-size:.84em;background:var(--code-bg);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;margin:0 0 14px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:480px;font-size:.95rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--surface2);font-weight:600}
+tr:last-child td{border-bottom:0}
+caption{caption-side:top;text-align:left;padding:8px 12px;font-weight:600;color:var(--muted)}
+figure.diagram{margin:0 0 14px}
+figure.diagram svg{width:100%;height:auto;max-width:520px;display:block}
+figure.diagram figcaption{font-size:.88rem;color:var(--muted);margin-top:4px}
+svg text{font-family:var(--font)}
+.sb{fill:var(--surface2);stroke:var(--line);stroke-width:1.5}
+.sbar1{fill:var(--bar-a)}.sbar2{fill:var(--bar-b)}.sbar3{fill:var(--bar-c)}
+.st{fill:var(--ink);font-size:13px;font-weight:500}
+.sm{fill:var(--muted);font-size:11px}
+.check{list-style:none;padding:0;margin:0}
+.check li{margin:0 0 4px;max-width:none}
+.check label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;min-height:32px}
+.check input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--accent)}
+.xp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 16px;background:var(--surface)}
+.xp b{font-family:var(--display);font-size:1.2rem}
+.xp .bar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;margin-top:8px}
+.xp .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0 0 16px}
+@media (min-width:760px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.cols>div{min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--surface)}
+.cols h3{margin:0 0 8px;font-size:1.05rem}
+.cols ul{margin:0;padding-left:20px}
+button.reset{font:inherit;font-size:.95rem;padding:8px 16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;cursor:pointer;min-height:44px}
+button.reset:hover{border-color:var(--muted)}
+dialog.lb{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:12px;max-width:min(96vw,1240px);max-height:94vh;overflow:auto}
+dialog.lb::backdrop{background:rgba(8,12,18,.72)}
+dialog.lb img{display:block;max-width:100%;height:auto;margin:0 auto}
+dialog.lb p{margin:8px 0 0;font-size:.9rem;color:var(--muted)}
+dialog.lb .close{position:sticky;top:0;float:right;font:inherit;font-size:.95rem;min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer;margin:0 0 8px 8px}
+footer{grid-column:1/-1;color:var(--muted);font-size:.9rem;max-width:60ch;padding-top:16px;border-top:1px solid var(--line)}
+
+.ib{display:block;position:relative;width:fit-content;max-width:100%;margin:0 auto;line-height:0}
+.mk{position:absolute;min-height:20px;border:3px solid var(--accent);border-radius:6px;background:color-mix(in srgb,var(--accent) 14%,transparent);pointer-events:none}
+.mk b{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:600 11px/18px var(--mono);text-align:center}
+@media (max-width:640px){.mk{min-height:12px;border-width:2px}.mk b{width:14px;height:14px;font-size:9px;line-height:14px;right:2px}}
+dialog.lb .ib img{max-width:calc(min(96vw,1240px) - 40px);max-height:80vh;width:auto;height:auto}
+
+.pairfig{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0 0 18px}
+@media (min-width:640px){.pairfig{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.pf{min-width:0}
+.pl{display:flex;gap:8px;align-items:center;margin:0 0 6px;font-weight:600;font-size:.95rem}
+.pl svg{width:20px;height:20px;flex:none}
+.pf.good .pl{color:var(--good)}.pf.good .pl svg{fill:var(--good)}
+.pf.bad .pl{color:var(--bad)}.pf.bad .pl svg{fill:var(--bad)}
+.pairfig .zoom img{max-height:360px}
+.wide{max-width:640px;margin:0 0 18px}
+:root{--guide-bg:#c2410c;--guide-hover:#9a3412;--guide-ink:#ffffff;--guide-border:#9a3412}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--guide-bg:#fb923c;--guide-hover:#fdba74;--guide-ink:#0d1117;--guide-border:#ea580c}}
+:root[data-theme="dark"]{--guide-bg:#fb923c;--guide-hover:#fdba74;--guide-ink:#0d1117;--guide-border:#ea580c}
+.deep-link{display:flex;justify-content:center;margin:22px 0 8px}
+.deep-link a{display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:44px;padding:11px 22px;border:1px solid var(--guide-border);border-radius:999px;background:var(--guide-bg);color:var(--guide-ink);text-decoration:none;text-align:center;font-size:.96rem;font-weight:700;line-height:1.35;box-shadow:0 3px 10px var(--shadow);transition:background-color .15s ease,transform .15s ease,box-shadow .15s ease}
+.deep-link a:hover{background:var(--guide-hover);border-color:var(--guide-hover);transform:translateY(-1px);box-shadow:0 5px 14px var(--shadow)}
+.deep-link a:focus-visible{outline:3px solid var(--guide-bg);outline-offset:3px;border-radius:999px}
+.guide-fig{margin:16px 0;min-width:0;max-width:720px}
+.guide-fig .ib{display:block;position:relative;width:fit-content;max-width:100%;margin:0;line-height:0;overflow:visible}
+.guide-fig img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 2px 10px var(--shadow)}
+.guide-fig figcaption{font-size:.88rem;color:var(--muted);margin-top:6px;max-width:60ch}
+.guide-top{grid-column:1/-1;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.guide-top a{display:inline-flex;align-items:center;min-height:40px;font-size:.95rem;font-weight:500;text-decoration:none}
+.guide-top a:hover{text-decoration:underline}
+main.guide ul,main.guide ol{margin:0 0 12px;padding-left:20px}
+main.guide li{margin:0 0 6px;max-width:60ch}
+.guide-nav{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:16px 0 0;border-top:1px solid var(--line)}
+.guide-nav a{display:inline-flex;align-items:center;max-width:100%;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-decoration:none;font-size:.95rem;font-weight:500}
+.guide-nav a:hover{border-color:var(--accent);background:var(--surface2)}
+</style>
+</head><body>
+<div class="wrap">
+<div class="guide-top"><a href="../index.html#uv-textures">Back to main guide (Level 5)</a></div>
+<header class="hero"><p class="eyebrow"><b>Level 5 Deep Dive</b></p><h1>UVs and textures</h1><p class="lead">This guide covers texel density, UV island padding, texture dimensions, compression formats, and channel packing. Textures usually consume more VRAM than meshes or scripts, so clean UVs and packed maps save the most memory.</p></header>
+<nav class="toc" aria-label="Sections"><ol><li><a href="#s1"><b>1</b>What happens under the hood</a></li><li><a href="#s2"><b>2</b>Step-by-step in Blender and Unity 6 URP</a></li><li><a href="#s3"><b>3</b>Key settings and formats explained</a></li><li><a href="#s4"><b>4</b>Common mistakes and traps</a></li><li><a href="#s5"><b>5</b>How to verify it worked</a></li></ol></nav>
+<main class="guide">
+<section class="lvl" id="s1"><h2>What happens under the hood</h2><p>Every pixel on a 3D surface looks up color, roughness, metalness, and surface normals from textures stored in VRAM. Wasted UV space, wrong texture dimensions, and unpacked grayscale maps directly multiply memory usage and texture bandwidth.</p><ul><li><b>UV space and texel density:</b> If your UV islands cover only 30% of the <code>0 to 1</code> square, 70% of your texture pixels in VRAM are unused garbage. Texel density measures how many texture pixels cover one meter of 3D geometry.</li><li><b>Mipmap bleeding:</b> When the GPU creates smaller mipmap levels, adjacent 2x2 texels average together. If UV islands sit too close together, pixels from one island (or the empty UV background) bleed across seams at a distance.</li><li><b>Power of two vs multiples of 4:</b> Modern GPUs and Unity do not strictly require power-of-two sizes (<code>512</code>, <code>1024</code>, <code>2048</code>) to render. However, GPU block compression (<code>BC7</code>, <code>DXT</code>, <code>ASTC</code>, <code>ETC2</code>) encodes textures in 4x4 or larger pixel blocks, so <b>width and height must be multiples of 4</b> (only legacy formats like PVRTC require square power-of-two). Power of two remains preferred because every mipmap level divides cleanly by 2 without rounding distortion.</li><li><b>Channel packing:</b> Instead of loading three separate grayscale textures for Metallic, Smoothness, and Ambient Occlusion (costing 3x VRAM and 3x GPU texture fetches), packing them into the R, G, and Alpha channels of one texture cuts memory and texture sampling overhead.</li></ul></section>
+<section class="lvl" id="s2"><h2>Step-by-step in Blender and Unity 6 URP</h2><ol><li><b>Check texel density in Blender:</b> Calculate your target resolution with <code>Pixels = Size (m) x Target Density (px/m)</code>. For example, at a PC starting target of <code>512 px/m</code>, a <code>2 m</code> wall needs a <code>1024 px</code> texture; at a mobile/Quest target of <code>256 px/m</code>, it needs <code>512 px</code>. Apply a Blender <code>UV Grid</code> checker texture and scale UV islands so checker squares match size across nearby props.</li></ol><figure class="guide-fig"><img src="../img/texel_bad.png" alt="Mismatched texel density across nearby meshes"><figcaption>Bad texel density: checker squares vary wildly in physical size, leaving some surfaces blurry while others waste VRAM.</figcaption></figure><figure class="guide-fig"><img src="../img/texel_good.png" alt="Consistent texel density across nearby meshes"><figcaption>Good texel density: checker squares match size across meshes, giving consistent sharpness without wasted pixels.</figcaption></figure><ol start="2"><li><b>Pack UVs with margin:</b> Place seams in hidden edges, straighten rectangular strips, and pack into the <code>0 to 1</code> square using <span class="menu">UV &gt; Pack Islands</span> with <code>Margin</code> set so islands leave several pixels of padding (for example ~4 px at 512, ~8 px at 1024, ~16 px at 2048).</li></ol><figure class="guide-fig"><span class="ib"><img src="../img/b03_uv_editor.png" width="2880" height="1678" alt="Blender UV Editor showing packed UV islands and Pack Islands margin" loading="lazy"><span class="mk" data-role="artist" role="img" aria-label="1: UV menu (Pack Islands)" style="left:68.23%;top:3.46%;width:2.95%;height:2.62%"><b>1</b></span><span class="mk" data-role="artist" role="img" aria-label="2: Packed UV islands in 0 to 1 square" style="left:58.68%;top:40.23%;width:10.24%;height:16.98%"><b>2</b></span></span><figcaption>Blender UV Editor: use UV &gt; Pack Islands with enough Margin so shells stay cleanly separated inside the 0 to 1 square.</figcaption></figure><figure class="guide-fig"><img src="../img/uv_bad.png" alt="Poorly packed UV layout with wasted space and tight islands"><figcaption>Bad UV layout: islands waste large areas of the 0 to 1 square and sit too close together, causing mipmap bleeding.</figcaption></figure><figure class="guide-fig"><img src="../img/uv_good.png" alt="Cleanly packed UV layout with proper margin"><figcaption>Good UV layout: islands fill the 0 to 1 square efficiently with even padding between shells.</figcaption></figure><ol start="3"><li><b>Keep Lightmap UVs separate:</b> Overlapping or mirrored UVs are great for color maps to save detail, but never overlap islands in Lightmap UVs (<code>UV2</code>). Create a second non-overlapping UV map in Blender (<span class="menu">Object Data Properties &gt; UV Maps &gt; +</span>) or tick <code>Generate Lightmap UVs</code> on Unity's Model tab.</li><li><b>Pack RGBA maps for URP Lit:</b> Export one RGBA texture (PNG or TGA with Alpha) containing <code>Metallic</code> in <code>R</code>, <code>Occlusion</code> in <code>G</code>, and <code>Smoothness</code> in <code>Alpha</code>. If you have no AO map, leave Occlusion out; do not pack dummy white data.</li><li><b>Assign packed maps and Normal maps in Unity:</b> On the packed texture asset, turn <code>sRGB (Color Texture)</code> <b>OFF</b> (it holds linear math data, not color). On the <code>URP Lit</code> material, set <code>Smoothness Source</code> to <code>Metallic Alpha</code>. If reusing an <code>HDRP Mask Map</code> (<code>R</code> metallic, <code>G</code> occlusion, <code>B</code> detail mask, <code>A</code> smoothness), assign that exact same texture to both <code>Metallic</code> and <code>Occlusion</code> slots (URP ignores <code>B</code>). Set normal maps to <code>Texture Type: Normal map</code> (OpenGL <code>+Y</code> green channel).</li></ol></section>
+<section class="lvl" id="s3"><h2>Key settings and formats explained</h2><div class="scroll"><table><thead><tr><th>Format / Setting</th><th>Where used</th><th>What it changes</th></tr></thead><tbody><tr><td><code>BC7</code></td><td>PC / Console (DX11+, Vulkan)</td><td>High-quality 8 bits-per-pixel block compression for color, normal, and packed RGBA maps. Needs multiples of 4.</td></tr><tr><td><code>ASTC</code> (e.g. <code>4x4</code>, <code>6x6</code>, <code>8x8</code>)</td><td>Android, iOS, Meta Quest</td><td>Modern flexible mobile/VR block compression. Smaller blocks (<code>4x4</code>) keep crisp normals; larger blocks (<code>6x6</code> or <code>8x8</code>) shrink color and mask VRAM sharply.</td></tr><tr><td><code>Crunch</code></td><td><code>DXT</code> and <code>ETC</code> only</td><td>Lossy file compression for smaller downloads on disk. Not available for <code>BC7</code> or <code>ASTC</code>, costs CPU time on load, and saves <b>no VRAM</b>.</td></tr><tr><td><code>sRGB (Color Texture)</code> OFF</td><td>Packed / Roughness / AO maps</td><td>Prevents gamma curve distortion so 0.5 smoothness stays 0.5 instead of shifting brightness in shader math.</td></tr><tr><td><code>Sprite Atlas</code></td><td>2D and UI assets</td><td>Combines many UI or 2D sprites onto one sheet so UI elements sharing one atlas batch cleanly.</td></tr></tbody></table></div></section>
+<section class="lvl" id="s4"><h2>Common mistakes and traps</h2><ul><li><b>Re-packing HDRP Mask Maps unnecessarily:</b> URP Lit uses <code>R</code> (Metallic), <code>G</code> (Occlusion), and <code>A</code> (Smoothness), which matches HDRP's Mask Map layout (<code>R/G/B/A</code>). Assigning the same Mask Map asset to both <code>Metallic</code> and <code>Occlusion</code> works directly without making a second texture.</li><li><b>Leaving sRGB ON for packed data maps:</b> Leaving <code>sRGB</code> checked applies gamma correction to Metallic, Smoothness, and Occlusion values, making materials look too shiny, washed out, or plasticky.</li><li><b>Forgetting the Alpha channel on Metallic maps:</b> If your Metallic map has no Alpha channel (e.g. a 24-bit PNG or JPG), URP Lit cannot read per-pixel smoothness, leaving the whole surface uniformly glossy or matte.</li><li><b>Packing extra channels into a Normal map:</b> Unity converts Normal maps into specialized 2-channel formats (like <code>BC5</code> or swizzled <code>DXT5nm</code>) on import. Any data placed in Blue or Alpha gets discarded or scrambled.</li><li><b>Using non-multiple-of-4 dimensions:</b> Importing a <code>1022x1022</code> texture disables block compression and forces uncompressed memory (4x to 8x larger in VRAM).</li></ul></section>
+<section class="lvl" id="s5"><h2>How to verify it worked</h2><ul><li><b>Checker consistency in Blender:</b> Assign a <code>UV Grid</code> material to all props in your scene and inspect them side by side. Checker squares should appear roughly the same physical size across props of similar importance, with no stretched rectangles.</li><li><b>Check mipmap seam bleeding in Unity:</b> Zoom the Scene camera far away from a prop with UV seams. If dark or bright lines appear along seams at distance, increase <code>Margin</code> in Blender UV packing and re-export.</li><li><b>Verify compression and memory in Texture Inspector:</b> Confirm the Inspector preview footer shows compressed format (<code>BC7</code> or <code>ASTC</code>, never <code>RGBA32</code>) and <code>sRGB</code> is unchecked for packed maps. Check <code>Memory Profiler</code> to confirm packed textures and shared atlases lowered total Texture VRAM.</li></ul></section>
+</main>
+<nav class="guide-nav" aria-label="Guide navigation"><a href="04-materials-batching.html">Previous: Level 4 - Shared materials and batching</a><a href="../index.html#uv-textures">Back to main guide (Level 5)</a><a href="06-lod-colliders.html">Next: Level 6 - Far-away objects and colliders</a></nav>
+<footer><p>Checked in Unity 6000.3 (URP 17.3; GPU Occlusion Culling applies from 6000.1+) and Blender 4.2 or newer (checked in 5.3).</p></footer>
+</div>
+</body></html>

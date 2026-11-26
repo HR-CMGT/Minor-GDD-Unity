@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Level 6: Far-away objects and colliders - Game Optimization Bible</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fafbfc;--surface:#ffffff;--surface2:#f1f4f8;--ink:#0f172a;--muted:#546074;--line:#e0e5ec;
+  --accent:#0b6e99;--accent-ink:#ffffff;--code-bg:#eef2f7;--shadow:rgba(15,23,42,.10);
+  --r-artist:#b8326a;--r-dev:#2a63d4;--r-both:#5e6b7d;
+  --good:#17794a;--bad:#b3261e;
+  --bar-a:#0b6e99;--bar-b:#5aa0c0;--bar-c:#a9cde0;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --display:"Space Grotesk","Inter",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1117;--surface:#151b23;--surface2:#1c2430;--ink:#e8edf3;--muted:#9aa7b8;--line:#2a3441;
+    --accent:#5cc8e8;--accent-ink:#0d1117;--code-bg:#1c2430;--shadow:rgba(0,0,0,.5);
+    --r-artist:#f27bb0;--r-dev:#7aa7ff;--r-both:#9aa7b8;
+    --good:#5fd08f;--bad:#ff8c85;
+    --bar-a:#5cc8e8;--bar-b:#3b8fb0;--bar-c:#24566c;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1117;--surface:#151b23;--surface2:#1c2430;--ink:#e8edf3;--muted:#9aa7b8;--line:#2a3441;
+  --accent:#5cc8e8;--accent-ink:#0d1117;--code-bg:#1c2430;--shadow:rgba(0,0,0,.5);
+  --r-artist:#f27bb0;--r-dev:#7aa7ff;--r-both:#9aa7b8;
+  --good:#5fd08f;--bad:#ff8c85;
+  --bar-a:#5cc8e8;--bar-b:#3b8fb0;--bar-c:#24566c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 80px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+a{color:var(--accent)}
+.prog{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;background:transparent;z-index:40}
+.prog i{display:block;height:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0)}
+.wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:960px){.wrap{grid-template-columns:190px minmax(0,1fr);gap:48px}}
+h1,h2,h3,h4{font-family:var(--display);font-weight:600;line-height:1.2;letter-spacing:-.01em}
+.hero{grid-column:1/-1;padding:8px 0 4px;max-width:62ch}
+.hero h1{margin:0 0 8px;font-size:clamp(2rem,6vw,2.8rem);font-weight:700}
+.hero p{margin:0 0 14px;color:var(--muted)}
+.filter{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--surface);gap:2px}
+.filter button{font:inherit;font-size:.95rem;font-weight:500;min-height:40px;padding:4px 16px;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
+.filter button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+nav.toc{min-width:0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 3px);z-index:30;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:0;padding:6px 0}
+nav.toc ol{display:flex;gap:6px;overflow-x:auto;margin:0;padding:2px;list-style:none}
+nav.toc a{display:flex;gap:6px;align-items:center;white-space:nowrap;min-height:40px;padding:2px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);text-decoration:none;font-size:.9rem}
+nav.toc a b{font-family:var(--mono);font-weight:500;color:var(--accent);font-size:.85rem}
+nav.toc a:hover{color:var(--ink);border-color:var(--muted)}
+@media (min-width:960px){
+  nav.toc{align-self:start;min-width:0;max-width:190px;margin:0;padding:0;border:0;background:transparent;top:calc(env(safe-area-inset-top,0px) + 24px)}
+  nav.toc ol{flex-direction:column;overflow:visible;gap:0;border-left:1px solid var(--line)}
+  nav.toc a{border:0;border-radius:0;background:transparent;min-height:34px;padding:6px 12px;margin-left:-1px;border-left:2px solid transparent;white-space:normal;align-items:flex-start;line-height:1.35;overflow-wrap:anywhere}
+  nav.toc a:hover{border-left-color:var(--accent)}
+}
+main{min-width:0}
+section.lvl{padding:40px 0 8px;border-top:1px solid var(--line);scroll-margin-top:64px;min-width:0}
+@media (min-width:960px){section.lvl{scroll-margin-top:16px}}
+section.lvl:first-of-type{border-top:0}
+.eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:.85rem;color:var(--muted);margin:0 0 4px}
+.eyebrow b{font-family:var(--mono);font-weight:500;color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+.bars{display:inline-flex;gap:3px;align-items:center}
+.bars i{width:14px;height:6px;border-radius:2px;background:var(--line);display:inline-block}
+.bars i.on{background:var(--accent)}
+section.lvl h2{margin:0 0 6px;font-size:clamp(1.6rem,4.5vw,2.1rem)}
+.why{margin:0 0 20px;color:var(--muted);max-width:60ch;font-size:1.05rem}
+p{margin:0 0 12px;max-width:60ch}
+.grp{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0 0 24px;align-items:start}
+@media (min-width:860px){.grp.has-img{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px}}
+.grp h3{margin:0 0 6px;font-size:1.05rem;grid-column:1/-1}
+figure.shot{margin:0;min-width:0}
+.zoom{display:block;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:zoom-in;overflow:hidden;box-shadow:0 2px 10px var(--shadow);max-width:100%}
+.zoom img{display:block;width:auto;height:auto;max-width:100%;max-height:480px}
+figure.shot figcaption{font-size:.88rem;color:var(--muted);margin-top:6px;max-width:60ch}
+ol.steps{margin:0;padding:0;list-style:none;min-width:0}
+ol.steps li{position:relative;padding:6px 0 6px 38px;margin:0;max-width:60ch}
+ol.steps li::before{content:attr(data-n);position:absolute;left:0;top:7px;width:26px;height:26px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);font-family:var(--mono);font-size:.8rem;display:grid;place-items:center;color:var(--ink)}
+.role{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:8px}
+.role::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--r-both)}
+.role.artist::before{background:var(--r-artist)}.role.dev::before{background:var(--r-dev)}
+.role.artist{color:var(--r-artist)}.role.dev{color:var(--r-dev)}
+.dd{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:0 0 12px;overflow:hidden}
+@media (min-width:640px){.dd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.dd>div{padding:10px 14px;display:flex;gap:10px;align-items:flex-start;min-width:0}
+.dd>div+div{border-top:1px solid var(--line)}
+@media (min-width:640px){.dd>div+div{border-top:0;border-left:1px solid var(--line)}}
+.dd svg{width:20px;height:20px;flex:none;margin-top:3px}
+.dd .do svg{fill:var(--good)}.dd .dont svg{fill:var(--bad)}
+.dd b{display:block;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+.dd .do b{color:var(--good)}.dd .dont b{color:var(--bad)}
+.dd span.t{display:block;min-width:0;overflow-wrap:anywhere}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+.stats div{flex:1 1 110px;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 12px}
+.stats .num{display:block;font-family:var(--display);font-weight:600;font-size:1.6rem;line-height:1.2}
+.stats .l{color:var(--muted);font-size:.88rem}
+details.more{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+details.more>summary{cursor:pointer;font-weight:500;padding:10px 14px;min-height:44px;list-style:none;display:flex;align-items:center;gap:10px;color:var(--accent)}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"+";font-family:var(--mono);width:20px;text-align:center}
+details.more[open]>summary::before{content:"-"}
+details.more>div{padding:0 14px 8px;border-top:1px solid var(--line);padding-top:12px}
+details.more h4{margin:14px 0 6px;font-size:1rem}
+details.more ul{margin:0 0 12px;padding-left:20px}
+details.more li{margin:0 0 6px;max-width:60ch}
+.note{background:var(--surface2);border-left:3px solid var(--accent);padding:8px 12px;border-radius:0 8px 8px 0;margin:0 0 12px;max-width:60ch}
+code,.menu{font-family:var(--mono);font-size:.84em;background:var(--code-bg);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;margin:0 0 14px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:480px;font-size:.95rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--surface2);font-weight:600}
+tr:last-child td{border-bottom:0}
+caption{caption-side:top;text-align:left;padding:8px 12px;font-weight:600;color:var(--muted)}
+figure.diagram{margin:0 0 14px}
+figure.diagram svg{width:100%;height:auto;max-width:520px;display:block}
+figure.diagram figcaption{font-size:.88rem;color:var(--muted);margin-top:4px}
+svg text{font-family:var(--font)}
+.sb{fill:var(--surface2);stroke:var(--line);stroke-width:1.5}
+.sbar1{fill:var(--bar-a)}.sbar2{fill:var(--bar-b)}.sbar3{fill:var(--bar-c)}
+.st{fill:var(--ink);font-size:13px;font-weight:500}
+.sm{fill:var(--muted);font-size:11px}
+.check{list-style:none;padding:0;margin:0}
+.check li{margin:0 0 4px;max-width:none}
+.check label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;min-height:32px}
+.check input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--accent)}
+.xp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 16px;background:var(--surface)}
+.xp b{font-family:var(--display);font-size:1.2rem}
+.xp .bar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;margin-top:8px}
+.xp .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0 0 16px}
+@media (min-width:760px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.cols>div{min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--surface)}
+.cols h3{margin:0 0 8px;font-size:1.05rem}
+.cols ul{margin:0;padding-left:20px}
+button.reset{font:inherit;font-size:.95rem;padding:8px 16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;cursor:pointer;min-height:44px}
+button.reset:hover{border-color:var(--muted)}
+dialog.lb{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:12px;max-width:min(96vw,1240px);max-height:94vh;overflow:auto}
+dialog.lb::backdrop{background:rgba(8,12,18,.72)}
+dialog.lb img{display:block;max-width:100%;height:auto;margin:0 auto}
+dialog.lb p{margin:8px 0 0;font-size:.9rem;color:var(--muted)}
+dialog.lb .close{position:sticky;top:0;float:right;font:inherit;font-size:.95rem;min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer;margin:0 0 8px 8px}
+footer{grid-column:1/-1;color:var(--muted);font-size:.9rem;max-width:60ch;padding-top:16px;border-top:1px solid var(--line)}
+
+.ib{display:block;position:relative;width:fit-content;max-width:100%;margin:0 auto;line-height:0}
+.mk{position:absolute;min-height:20px;border:3px solid var(--accent);border-radius:6px;background:color-mix(in srgb,var(--accent) 14%,transparent);pointer-events:none}
+.mk b{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:600 11px/18px var(--mono);text-align:center}
+@media (max-width:640px){.mk{min-height:12px;border-width:2px}.mk b{width:14px;height:14px;font-size:9px;line-height:14px;right:2px}}
+dialog.lb .ib img{max-width:calc(min(96vw,1240px) - 40px);max-height:80vh;width:auto;height:auto}
+
+.pairfig{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0 0 18px}
+@media (min-width:640px){.pairfig{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.pf{min-width:0}
+.pl{display:flex;gap:8px;align-items:center;margin:0 0 6px;font-weight:600;font-size:.95rem}
+.pl svg{width:20px;height:20px;flex:none}
+.pf.good .pl{color:var(--good)}.pf.good .pl svg{fill:var(--good)}
+.pf.bad .pl{color:var(--bad)}.pf.bad .pl svg{fill:var(--bad)}
+.pairfig .zoom img{max-height:360px}
+.wide{max-width:640px;margin:0 0 18px}
+:root{--guide-bg:#c2410c;--guide-hover:#9a3412;--guide-ink:#ffffff;--guide-border:#9a3412}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--guide-bg:#fb923c;--guide-hover:#fdba74;--guide-ink:#0d1117;--guide-border:#ea580c}}
+:root[data-theme="dark"]{--guide-bg:#fb923c;--guide-hover:#fdba74;--guide-ink:#0d1117;--guide-border:#ea580c}
+.deep-link{display:flex;justify-content:center;margin:22px 0 8px}
+.deep-link a{display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:44px;padding:11px 22px;border:1px solid var(--guide-border);border-radius:999px;background:var(--guide-bg);color:var(--guide-ink);text-decoration:none;text-align:center;font-size:.96rem;font-weight:700;line-height:1.35;box-shadow:0 3px 10px var(--shadow);transition:background-color .15s ease,transform .15s ease,box-shadow .15s ease}
+.deep-link a:hover{background:var(--guide-hover);border-color:var(--guide-hover);transform:translateY(-1px);box-shadow:0 5px 14px var(--shadow)}
+.deep-link a:focus-visible{outline:3px solid var(--guide-bg);outline-offset:3px;border-radius:999px}
+.guide-fig{margin:16px 0;min-width:0;max-width:720px}
+.guide-fig .ib{display:block;position:relative;width:fit-content;max-width:100%;margin:0;line-height:0;overflow:visible}
+.guide-fig img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 2px 10px var(--shadow)}
+.guide-fig figcaption{font-size:.88rem;color:var(--muted);margin-top:6px;max-width:60ch}
+.guide-top{grid-column:1/-1;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.guide-top a{display:inline-flex;align-items:center;min-height:40px;font-size:.95rem;font-weight:500;text-decoration:none}
+.guide-top a:hover{text-decoration:underline}
+main.guide ul,main.guide ol{margin:0 0 12px;padding-left:20px}
+main.guide li{margin:0 0 6px;max-width:60ch}
+.guide-nav{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:16px 0 0;border-top:1px solid var(--line)}
+.guide-nav a{display:inline-flex;align-items:center;max-width:100%;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-decoration:none;font-size:.95rem;font-weight:500}
+.guide-nav a:hover{border-color:var(--accent);background:var(--surface2)}
+</style>
+</head><body>
+<div class="wrap">
+<div class="guide-top"><a href="../index.html#lod-colliders">Back to main guide (Level 6)</a></div>
+<header class="hero"><p class="eyebrow"><b>Level 6 Deep Dive</b></p><h1>Far-away objects and colliders</h1><p class="lead">This guide explains how Levels of Detail (LODs) cut GPU triangle work on distant objects and how simple colliders keep CPU physics fast.</p></header>
+<nav class="toc" aria-label="Sections"><ol><li><a href="#s1"><b>1</b>What happens under the hood</a></li><li><a href="#s2"><b>2</b>Step-by-step in Blender and Unity</a></li><li><a href="#s3"><b>3</b>Key settings explained</a></li><li><a href="#s4"><b>4</b>Common mistakes and traps</a></li><li><a href="#s5"><b>5</b>How to verify it worked</a></li></ol></nav>
+<main class="guide">
+<section class="lvl" id="s1"><h2>What happens under the hood</h2><p>Your GPU still transforms every vertex of a mesh even when that object is only 15 pixels tall on screen. Dense tiny triangles inside a few pixels also cause quad overshading, because GPUs shade pixels in 2x2 blocks and waste work along triangle edges.</p><p>A <b>LOD Group</b> solves this by swapping the mesh as the object shrinks on screen. Close up, Unity draws the full <code>LOD0</code> mesh. Farther away, it swaps to <code>LOD1</code> or <code>LOD2</code> with a fraction of the triangles, and once the object becomes tiny it skips drawing it completely (<code>Culled</code>).</p><figure class="guide-fig"><img src="../img/lod_compare.png" alt="Side-by-side wireframe meshes showing LOD0 high detail, LOD1 medium detail, and LOD2 low detail in Blender"><figcaption>LOD0, LOD1, and LOD2 side by side in Blender. Each step cuts triangle count while keeping the overall silhouette intact.</figcaption></figure><p>Physics has a separate cost on the CPU. Every time a moving object or raycast tests against a <code>Mesh Collider</code>, the physics engine checks triangles in that mesh. Primitive colliders (Box, Sphere, Capsule) use simple math formulas instead of triangle trees, so they run much faster and use less memory.</p></section>
+<section class="lvl" id="s2"><h2>Step-by-step in Blender and Unity</h2><ol><li><b>Prepare LOD0 in Blender (4.2 to 5.3):</b> Finish and clean your mesh, apply Scale and Rotation (<code>Ctrl+A</code> then <code>Rotation &amp; Scale</code>), and place the origin cleanly (for example bottom center). Name the mesh with the suffix <code>_LOD0</code>, such as <code>SM_Crate_01_LOD0</code>.</li><li><b>Create LOD1 and LOD2:</b> Duplicate the object in place (<code>Shift+D</code>, then <code>Esc</code>) so position, scale, and origin stay identical. Add <span class="menu">Modifiers &gt; Add Modifier &gt; Generate &gt; Decimate</span>, lower <code>Ratio</code> (try around <code>0.4</code> to <code>0.5</code> for <code>LOD1</code> and <code>0.15</code> to <code>0.25</code> for <code>LOD2</code>), check the silhouette and shading, and name them <code>_LOD1</code> and <code>_LOD2</code>.</li><li><b>Export together in one FBX:</b> Select all LOD meshes, open <span class="menu">File &gt; Export &gt; FBX (.fbx)</span>, tick <code>Selected Objects</code> and <code>Apply Modifiers</code>, keep <code>Apply Scalings: FBX All</code>, <code>Forward: -Z</code>, and <code>Up: Y</code>.</li><li><b>Verify import in Unity 6000.3:</b> Drop the FBX into your scene. Unity reads the <code>_LOD0</code>, <code>_LOD1</code>, <code>_LOD2</code> suffixes (up to <code>_LOD7</code>) and creates a parent GameObject with a <code>LOD Group</code> component automatically. Drag the vertical cut lines on the LOD bar to tune when each level switches.</li><li><b>Add simple colliders:</b> Add a <code>Box Collider</code>, <code>Sphere Collider</code>, or <code>Capsule Collider</code> on the parent or prop. For irregular shapes that primitives cannot fit, model a separate low-poly proxy mesh in Blender, assign it to a <code>Mesh Collider</code> component, and disable or remove its <code>Mesh Renderer</code>.</li></ol><figure class="guide-fig"><span class="ib"><img src="../img/u12_lod_group.png" width="1128" height="1400" alt="Unity Inspector showing the LOD Group component bar with LOD 0, LOD 1, LOD 2, and Culled bands" loading="lazy"><span class="mk" data-role="dev" role="img" aria-label="4: LOD bar with screen size percentages" style="left:3.01%;top:42.14%;width:94.15%;height:5.00%"><b>4</b></span></span><figcaption>The LOD Group component in the Unity Inspector. Drag the vertical thresholds on the bar to tune switch distances.</figcaption></figure></section>
+<section class="lvl" id="s3"><h2>Key settings explained</h2><div class="scroll"><table><caption>LOD Group and Collider settings in Unity 6000.3</caption><thead><tr><th>Setting</th><th>Where it lives</th><th>What it changes</th></tr></thead><tbody><tr><td><code>Screen Relative Transition Height</code></td><td><code>LOD Group</code> bar</td><td>Fraction of screen height the object bounding box covers. Good starting cuts are <code>60% / 30% / 10%</code> before <code>Culled</code>.</td></tr><tr><td><code>Culled</code> band</td><td><code>LOD Group</code> bar (right end)</td><td>Below the final cut percentage, Unity stops rendering the object completely.</td></tr><tr><td><code>Fade Mode</code></td><td><code>LOD Group</code> Inspector</td><td><code>None</code> switches instantly. <code>Cross Fade</code> blends between levels, which adds shader work and draw overlap.</td></tr><tr><td><code>LOD Bias</code></td><td><span class="menu">Project Settings &gt; Quality</span></td><td>Global multiplier on screen height. Values above <code>1</code> keep high detail longer; values below <code>1</code> switch to lower LODs earlier.</td></tr><tr><td><code>Convex</code></td><td><code>Mesh Collider</code></td><td>Wraps the mesh in a convex hull limited to 255 triangles. Required for any Mesh Collider on a moving <code>Rigidbody</code>.</td></tr><tr><td>Non-convex Mesh Collider</td><td><code>Mesh Collider</code> (<code>Convex</code> off)</td><td>Follows exact concave geometry, but only works on static bodies without a non-kinematic Rigidbody.</td></tr></tbody></table></div><p>Keep visual render meshes and collision proxies separate. Unity has no automatic naming rule for collider suffixes like <code>_COL</code>; you assign the proxy mesh manually to the <code>Mesh Collider</code> and turn off rendering on that proxy.</p><figure class="guide-fig"><span class="ib"><img src="../img/u24_colliders.png" width="1040" height="1576" alt="Unity Inspector and Scene view showing primitive colliders compared against a Mesh Collider" loading="lazy"><span class="mk" data-role="dev" role="img" aria-label="1: Box Collider (primitive collider)" style="left:1.54%;top:31.22%;width:95.77%;height:3.30%"><b>1</b></span><span class="mk" data-role="dev" role="img" aria-label="2: Mesh Collider (per-triangle fallback)" style="left:1.54%;top:92.39%;width:95.77%;height:3.30%"><b>2</b></span></span><figcaption>Primitive colliders such as Box, Sphere, and Capsule avoid per-triangle physics checks on the CPU.</figcaption></figure></section>
+<section class="lvl" id="s4"><h2>Common mistakes and traps</h2><ul><li><b>Exporting LODs with different origins or offsets:</b> If <code>LOD1</code> is shifted slightly from <code>LOD0</code>, the prop visibly jumps when the camera crosses the switch distance.</li><li><b>Leaving <code>Mesh Collider</code> on a 10,000-triangle render mesh:</b> Physics raycasts and character controllers slow down, and ticking <code>Convex</code> on a dense mesh forces Unity to build a hull under the 255-triangle limit that often looks blocky anyway.</li><li><b>Setting <code>Culled</code> too high on big props:</b> Large walls or landmarks popping out at <code>10%</code> screen height look broken. Use smaller cull thresholds like <code>1%</code> to <code>3%</code> for big structures, or let culling handle them.</li><li><b>Adding LODs to tiny props that never save much:</b> A 40-triangle cup does not need three LODs; just cull it early or leave it as one mesh.</li></ul></section>
+<section class="lvl" id="s5"><h2>How to verify it worked</h2><ol><li>Select the GameObject in the Scene view and drag the camera icon on the <code>LOD Group</code> bar left and right to watch <code>LOD 0</code>, <code>LOD 1</code>, <code>LOD 2</code>, and <code>Culled</code> switch cleanly with no jump.</li><li>Open the Game view <code>Stats</code> panel and move the camera away from a group of props. Watch <code>Tris</code> and <code>Verts</code> drop as the objects step down to lower LODs and disappear in the <code>Culled</code> band.</li><li>Open the Scene view gizmos or the Physics Debugger (<span class="menu">Window &gt; Analysis &gt; Physics Debugger</span>) to confirm colliders are clean primitives or low-poly proxies rather than dense render meshes.</li></ol></section>
+</main>
+<nav class="guide-nav" aria-label="Guide navigation"><a href="05-uvs-textures.html">Previous: Level 5 - UVs and textures</a><a href="../index.html#lod-colliders">Back to main guide (Level 6)</a><a href="07-overdraw-ui.html">Next: Level 7 - Overdraw, particles and UI</a></nav>
+<footer><p>Checked in Unity 6000.3 (URP 17.3; GPU Occlusion Culling applies from 6000.1+) and Blender 4.2 or newer (checked in 5.3).</p></footer>
+</div>
+</body></html>

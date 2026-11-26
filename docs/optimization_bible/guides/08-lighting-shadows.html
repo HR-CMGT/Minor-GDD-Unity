@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Level 8: Lighting and shadows - Game Optimization Bible</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fafbfc;--surface:#ffffff;--surface2:#f1f4f8;--ink:#0f172a;--muted:#546074;--line:#e0e5ec;
+  --accent:#0b6e99;--accent-ink:#ffffff;--code-bg:#eef2f7;--shadow:rgba(15,23,42,.10);
+  --r-artist:#b8326a;--r-dev:#2a63d4;--r-both:#5e6b7d;
+  --good:#17794a;--bad:#b3261e;
+  --bar-a:#0b6e99;--bar-b:#5aa0c0;--bar-c:#a9cde0;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --display:"Space Grotesk","Inter",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1117;--surface:#151b23;--surface2:#1c2430;--ink:#e8edf3;--muted:#9aa7b8;--line:#2a3441;
+    --accent:#5cc8e8;--accent-ink:#0d1117;--code-bg:#1c2430;--shadow:rgba(0,0,0,.5);
+    --r-artist:#f27bb0;--r-dev:#7aa7ff;--r-both:#9aa7b8;
+    --good:#5fd08f;--bad:#ff8c85;
+    --bar-a:#5cc8e8;--bar-b:#3b8fb0;--bar-c:#24566c;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1117;--surface:#151b23;--surface2:#1c2430;--ink:#e8edf3;--muted:#9aa7b8;--line:#2a3441;
+  --accent:#5cc8e8;--accent-ink:#0d1117;--code-bg:#1c2430;--shadow:rgba(0,0,0,.5);
+  --r-artist:#f27bb0;--r-dev:#7aa7ff;--r-both:#9aa7b8;
+  --good:#5fd08f;--bad:#ff8c85;
+  --bar-a:#5cc8e8;--bar-b:#3b8fb0;--bar-c:#24566c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 80px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+a{color:var(--accent)}
+.prog{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;background:transparent;z-index:40}
+.prog i{display:block;height:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0)}
+.wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:960px){.wrap{grid-template-columns:190px minmax(0,1fr);gap:48px}}
+h1,h2,h3,h4{font-family:var(--display);font-weight:600;line-height:1.2;letter-spacing:-.01em}
+.hero{grid-column:1/-1;padding:8px 0 4px;max-width:62ch}
+.hero h1{margin:0 0 8px;font-size:clamp(2rem,6vw,2.8rem);font-weight:700}
+.hero p{margin:0 0 14px;color:var(--muted)}
+.filter{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--surface);gap:2px}
+.filter button{font:inherit;font-size:.95rem;font-weight:500;min-height:40px;padding:4px 16px;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
+.filter button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+nav.toc{min-width:0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 3px);z-index:30;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:0;padding:6px 0}
+nav.toc ol{display:flex;gap:6px;overflow-x:auto;margin:0;padding:2px;list-style:none}
+nav.toc a{display:flex;gap:6px;align-items:center;white-space:nowrap;min-height:40px;padding:2px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);text-decoration:none;font-size:.9rem}
+nav.toc a b{font-family:var(--mono);font-weight:500;color:var(--accent);font-size:.85rem}
+nav.toc a:hover{color:var(--ink);border-color:var(--muted)}
+@media (min-width:960px){
+  nav.toc{align-self:start;min-width:0;max-width:190px;margin:0;padding:0;border:0;background:transparent;top:calc(env(safe-area-inset-top,0px) + 24px)}
+  nav.toc ol{flex-direction:column;overflow:visible;gap:0;border-left:1px solid var(--line)}
+  nav.toc a{border:0;border-radius:0;background:transparent;min-height:34px;padding:6px 12px;margin-left:-1px;border-left:2px solid transparent;white-space:normal;align-items:flex-start;line-height:1.35;overflow-wrap:anywhere}
+  nav.toc a:hover{border-left-color:var(--accent)}
+}
+main{min-width:0}
+section.lvl{padding:40px 0 8px;border-top:1px solid var(--line);scroll-margin-top:64px;min-width:0}
+@media (min-width:960px){section.lvl{scroll-margin-top:16px}}
+section.lvl:first-of-type{border-top:0}
+.eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:.85rem;color:var(--muted);margin:0 0 4px}
+.eyebrow b{font-family:var(--mono);font-weight:500;color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+.bars{display:inline-flex;gap:3px;align-items:center}
+.bars i{width:14px;height:6px;border-radius:2px;background:var(--line);display:inline-block}
+.bars i.on{background:var(--accent)}
+section.lvl h2{margin:0 0 6px;font-size:clamp(1.6rem,4.5vw,2.1rem)}
+.why{margin:0 0 20px;color:var(--muted);max-width:60ch;font-size:1.05rem}
+p{margin:0 0 12px;max-width:60ch}
+.grp{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0 0 24px;align-items:start}
+@media (min-width:860px){.grp.has-img{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px}}
+.grp h3{margin:0 0 6px;font-size:1.05rem;grid-column:1/-1}
+figure.shot{margin:0;min-width:0}
+.zoom{display:block;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:zoom-in;overflow:hidden;box-shadow:0 2px 10px var(--shadow);max-width:100%}
+.zoom img{display:block;width:auto;height:auto;max-width:100%;max-height:480px}
+figure.shot figcaption{font-size:.88rem;color:var(--muted);margin-top:6px;max-width:60ch}
+ol.steps{margin:0;padding:0;list-style:none;min-width:0}
+ol.steps li{position:relative;padding:6px 0 6px 38px;margin:0;max-width:60ch}
+ol.steps li::before{content:attr(data-n);position:absolute;left:0;top:7px;width:26px;height:26px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);font-family:var(--mono);font-size:.8rem;display:grid;place-items:center;color:var(--ink)}
+.role{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:8px}
+.role::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--r-both)}
+.role.artist::before{background:var(--r-artist)}.role.dev::before{background:var(--r-dev)}
+.role.artist{color:var(--r-artist)}.role.dev{color:var(--r-dev)}
+.dd{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:0 0 12px;overflow:hidden}
+@media (min-width:640px){.dd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.dd>div{padding:10px 14px;display:flex;gap:10px;align-items:flex-start;min-width:0}
+.dd>div+div{border-top:1px solid var(--line)}
+@media (min-width:640px){.dd>div+div{border-top:0;border-left:1px solid var(--line)}}
+.dd svg{width:20px;height:20px;flex:none;margin-top:3px}
+.dd .do svg{fill:var(--good)}.dd .dont svg{fill:var(--bad)}
+.dd b{display:block;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+.dd .do b{color:var(--good)}.dd .dont b{color:var(--bad)}
+.dd span.t{display:block;min-width:0;overflow-wrap:anywhere}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+.stats div{flex:1 1 110px;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 12px}
+.stats .num{display:block;font-family:var(--display);font-weight:600;font-size:1.6rem;line-height:1.2}
+.stats .l{color:var(--muted);font-size:.88rem}
+details.more{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+details.more>summary{cursor:pointer;font-weight:500;padding:10px 14px;min-height:44px;list-style:none;display:flex;align-items:center;gap:10px;color:var(--accent)}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"+";font-family:var(--mono);width:20px;text-align:center}
+details.more[open]>summary::before{content:"-"}
+details.more>div{padding:0 14px 8px;border-top:1px solid var(--line);padding-top:12px}
+details.more h4{margin:14px 0 6px;font-size:1rem}
+details.more ul{margin:0 0 12px;padding-left:20px}
+details.more li{margin:0 0 6px;max-width:60ch}
+.note{background:var(--surface2);border-left:3px solid var(--accent);padding:8px 12px;border-radius:0 8px 8px 0;margin:0 0 12px;max-width:60ch}
+code,.menu{font-family:var(--mono);font-size:.84em;background:var(--code-bg);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;margin:0 0 14px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:480px;font-size:.95rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--surface2);font-weight:600}
+tr:last-child td{border-bottom:0}
+caption{caption-side:top;text-align:left;padding:8px 12px;font-weight:600;color:var(--muted)}
+figure.diagram{margin:0 0 14px}
+figure.diagram svg{width:100%;height:auto;max-width:520px;display:block}
+figure.diagram figcaption{font-size:.88rem;color:var(--muted);margin-top:4px}
+svg text{font-family:var(--font)}
+.sb{fill:var(--surface2);stroke:var(--line);stroke-width:1.5}
+.sbar1{fill:var(--bar-a)}.sbar2{fill:var(--bar-b)}.sbar3{fill:var(--bar-c)}
+.st{fill:var(--ink);font-size:13px;font-weight:500}
+.sm{fill:var(--muted);font-size:11px}
+.check{list-style:none;padding:0;margin:0}
+.check li{margin:0 0 4px;max-width:none}
+.check label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;min-height:32px}
+.check input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--accent)}
+.xp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 16px;background:var(--surface)}
+.xp b{font-family:var(--display);font-size:1.2rem}
+.xp .bar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;margin-top:8px}
+.xp .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0 0 16px}
+@media (min-width:760px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.cols>div{min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--surface)}
+.cols h3{margin:0 0 8px;font-size:1.05rem}
+.cols ul{margin:0;padding-left:20px}
+button.reset{font:inherit;font-size:.95rem;padding:8px 16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;cursor:pointer;min-height:44px}
+button.reset:hover{border-color:var(--muted)}
+dialog.lb{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:12px;max-width:min(96vw,1240px);max-height:94vh;overflow:auto}
+dialog.lb::backdrop{background:rgba(8,12,18,.72)}
+dialog.lb img{display:block;max-width:100%;height:auto;margin:0 auto}
+dialog.lb p{margin:8px 0 0;font-size:.9rem;color:var(--muted)}
+dialog.lb .close{position:sticky;top:0;float:right;font:inherit;font-size:.95rem;min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer;margin:0 0 8px 8px}
+footer{grid-column:1/-1;color:var(--muted);font-size:.9rem;max-width:60ch;padding-top:16px;border-top:1px solid var(--line)}
+
+.ib{display:block;position:relative;width:fit-content;max-width:100%;margin:0 auto;line-height:0}
+.mk{position:absolute;min-height:20px;border:3px solid var(--accent);border-radius:6px;background:color-mix(in srgb,var(--accent) 14%,transparent);pointer-events:none}
+.mk b{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:600 11px/18px var(--mono);text-align:center}
+@media (max-width:640px){.mk{min-height:12px;border-width:2px}.mk b{width:14px;height:14px;font-size:9px;line-height:14px;right:2px}}
+dialog.lb .ib img{max-width:calc(min(96vw,1240px) - 40px);max-height:80vh;width:auto;height:auto}
+
+.pairfig{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0 0 18px}
+@media (min-width:640px){.pairfig{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.pf{min-width:0}
+.pl{display:flex;gap:8px;align-items:center;margin:0 0 6px;font-weight:600;font-size:.95rem}
+.pl svg{width:20px;height:20px;flex:none}
+.pf.good .pl{color:var(--good)}.pf.good .pl svg{fill:var(--good)}
+.pf.bad .pl{color:var(--bad)}.pf.bad .pl svg{fill:var(--bad)}
+.pairfig .zoom img{max-height:360px}
+.wide{max-width:640px;margin:0 0 18px}
+:root{--guide-bg:#c2410c;--guide-hover:#9a3412;--guide-ink:#ffffff;--guide-border:#9a3412}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--guide-bg:#fb923c;--guide-hover:#fdba74;--guide-ink:#0d1117;--guide-border:#ea580c}}
+:root[data-theme="dark"]{--guide-bg:#fb923c;--guide-hover:#fdba74;--guide-ink:#0d1117;--guide-border:#ea580c}
+.deep-link{display:flex;justify-content:center;margin:22px 0 8px}
+.deep-link a{display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:44px;padding:11px 22px;border:1px solid var(--guide-border);border-radius:999px;background:var(--guide-bg);color:var(--guide-ink);text-decoration:none;text-align:center;font-size:.96rem;font-weight:700;line-height:1.35;box-shadow:0 3px 10px var(--shadow);transition:background-color .15s ease,transform .15s ease,box-shadow .15s ease}
+.deep-link a:hover{background:var(--guide-hover);border-color:var(--guide-hover);transform:translateY(-1px);box-shadow:0 5px 14px var(--shadow)}
+.deep-link a:focus-visible{outline:3px solid var(--guide-bg);outline-offset:3px;border-radius:999px}
+.guide-fig{margin:16px 0;min-width:0;max-width:720px}
+.guide-fig .ib{display:block;position:relative;width:fit-content;max-width:100%;margin:0;line-height:0;overflow:visible}
+.guide-fig img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 2px 10px var(--shadow)}
+.guide-fig figcaption{font-size:.88rem;color:var(--muted);margin-top:6px;max-width:60ch}
+.guide-top{grid-column:1/-1;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.guide-top a{display:inline-flex;align-items:center;min-height:40px;font-size:.95rem;font-weight:500;text-decoration:none}
+.guide-top a:hover{text-decoration:underline}
+main.guide ul,main.guide ol{margin:0 0 12px;padding-left:20px}
+main.guide li{margin:0 0 6px;max-width:60ch}
+.guide-nav{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:16px 0 0;border-top:1px solid var(--line)}
+.guide-nav a{display:inline-flex;align-items:center;max-width:100%;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-decoration:none;font-size:.95rem;font-weight:500}
+.guide-nav a:hover{border-color:var(--accent);background:var(--surface2)}
+</style>
+</head><body>
+<div class="wrap">
+<div class="guide-top"><a href="../index.html#lighting">Back to main guide (Level 8)</a></div>
+<header class="hero"><p class="eyebrow"><b>Level 8 Deep Dive</b></p><h1>Lighting and shadows</h1><p class="lead">This guide explains how baked lightmaps replace expensive real-time lighting and how to keep shadow passes from multiplying your draw calls.</p></header>
+<nav class="toc" aria-label="Sections"><ol><li><a href="#s1"><b>1</b>What happens under the hood</a></li><li><a href="#s2"><b>2</b>Step-by-step in Blender and Unity 6000.3 URP</a></li><li><a href="#s3"><b>3</b>Key settings explained</a></li><li><a href="#s4"><b>4</b>Common mistakes and traps</a></li><li><a href="#s5"><b>5</b>How to verify it worked</a></li></ol></nav>
+<main class="guide">
+<section class="lvl" id="s1"><h2>What happens under the hood</h2><p>Real-time lights calculate direct illumination per pixel on the GPU every frame, and each shadow-casting real-time light adds one or more <b>shadow map passes</b>. During a shadow pass, the CPU submits and the GPU renders every shadow-casting mesh within that light range again into a depth texture. With directional shadow cascades, a single sun light can redraw casters up to four times per frame. On Meta Quest, shadow passes count directly toward your draw call and triangle budgets.</p><p><b>Baked lighting</b> moves those calculations out of runtime and into the Editor. Unity traces light rays and bounce lighting ahead of time and stores the result in <b>lightmap textures</b> sampled via a second UV channel (<code>UV2</code>). At runtime, reading a lightmap is very cheap on the GPU, though it costs VRAM, disk size, and editor bake time.</p><p>Because baked lightmaps only work on static geometry, moving characters and props need <b>Light Probes</b> (or Unity 6 <code>Adaptive Probe Volumes</code>) to sample baked indirect light at nearby points in 3D space, plus <b>Reflection Probes</b> to give metallic and smooth surfaces accurate environment reflections.</p></section>
+<section class="lvl" id="s2"><h2>Step-by-step in Blender and Unity 6000.3 URP</h2><ol><li><b>Prepare Lightmap UVs:</b> Either create a second non-overlapping UV map in Blender (<span class="menu">Object Data Properties &gt; UV Maps &gt; +</span>, pack with padding and no overlaps), or select the FBX in Unity, open the <code>Model</code> tab in Import Settings, and tick <code>Generate Lightmap UVs</code>. (Note: this checkbox is in Model Import Settings, not in the Lighting window.)</li><li><b>Mark static geometry:</b> Select fixed walls, floors, and buildings in the Hierarchy, open the <code>Static</code> dropdown at the top right of the Inspector, and enable <code>Contribute GI</code>.</li><li><b>Set Light modes:</b> Set static lamps and accent lights to <code>Baked</code>. Keep at most one main Directional Light on <code>Mixed</code> (or <code>Realtime</code> if the sun moves), and disable shadows on small fill lights.</li><li><b>Bake in the Lighting window:</b> Open <span class="menu">Window &gt; Rendering &gt; Lighting</span>. Create or assign a Lighting Settings asset, pick <code>Progressive GPU</code> lightmapper when supported for faster bakes, keep <code>Lightmap Resolution</code> low (start around <code>10</code> to <code>40</code> texels per unit), and click <code>Generate Lighting</code>.</li><li><b>Add probes for moving objects:</b> Create <span class="menu">GameObject &gt; Light &gt; Light Probe Group</span> (or configure <code>Adaptive Probe Volumes</code> in URP) around walkable paths, and place a few <code>Baked</code> <code>Reflection Probes</code> per room or area.</li><li><b>Trim real-time shadows:</b> Select your active URP Asset (<span class="menu">Project Settings &gt; Graphics &gt; Default Render Pipeline</span>), scroll to <code>Shadows</code>, lower <code>Max Distance</code> to the farthest point where shadows matter, and reduce <code>Cascade Count</code> (try <code>1</code> or <code>2</code> on mobile/Quest, <code>2</code> to <code>4</code> on PC).</li></ol><figure class="guide-fig"><span class="ib"><img src="../img/u23_static_flags.png" width="1040" height="1576" alt="Unity Inspector Static dropdown menu with Contribute GI highlighted" loading="lazy"><span class="mk" data-role="dev" role="img" aria-label="1: Static checkbox and dropdown" style="left:82.12%;top:7.49%;width:15.19%;height:2.92%"><b>1</b></span><span class="mk" data-role="dev" role="img" aria-label="2: Contribute Global Illumination" style="left:5.58%;top:66.75%;width:40.00%;height:2.79%"><b>2</b></span></span><figcaption>Enable Contribute GI in the Static dropdown on walls, floors, and props that receive baked lighting.</figcaption></figure><figure class="guide-fig"><span class="ib"><img src="../img/u14_lighting_window.png" width="986" height="1400" alt="Unity Lighting window Scene tab showing Lightmapper and Lightmap Resolution settings" loading="lazy"><span class="mk" data-role="dev" role="img" aria-label="3: Lightmap Resolution" style="left:2.84%;top:52.21%;width:96.35%;height:2.57%"><b>3</b></span></span><figcaption>The Lighting window controls the lightmapper backend, lightmap resolution, and baking.</figcaption></figure><figure class="guide-fig"><span class="ib"><img src="../img/u09b_urp_asset_shadows.png" width="1116" height="974" alt="Unity URP Asset Inspector Shadows section showing Max Distance and Cascade Count" loading="lazy"><span class="mk" data-role="dev" role="img" aria-label="1: Max Distance" style="left:6.45%;top:32.85%;width:92.47%;height:3.70%"><b>1</b></span><span class="mk" data-role="dev" role="img" aria-label="2: Cascade Count" style="left:6.45%;top:41.07%;width:92.47%;height:3.70%"><b>2</b></span></span><figcaption>Lower Max Distance and Cascade Count in the URP Asset Shadows section to cut extra shadow passes.</figcaption></figure></section>
+<section class="lvl" id="s3"><h2>Key settings explained</h2><div class="scroll"><table><caption>Lighting and shadow settings in Unity 6000.3 URP</caption><thead><tr><th>Setting</th><th>Where it lives</th><th>What it changes</th></tr></thead><tbody><tr><td><code>Mode</code> (Realtime / Mixed / Baked)</td><td><code>Light</code> component</td><td><code>Baked</code> renders no runtime passes. <code>Mixed</code> bakes bounce light and keeps real-time direct shadows (via <code>Baked Indirect</code> or <code>Shadowmask</code>). <code>Realtime</code> runs full lighting and shadow passes every frame.</td></tr><tr><td><code>Generate Lightmap UVs</code></td><td>FBX <code>Model</code> Import tab</td><td>Auto-unwraps a non-overlapping <code>UV2</code> channel so baked light does not smear or bleed across islands.</td></tr><tr><td><code>Lightmap Resolution</code></td><td>Lighting window (Scene tab)</td><td>Texels per world meter (default <code>40</code>). Doubling this value quadruples lightmap pixels, bake time, and VRAM.</td></tr><tr><td><code>Max Lightmap Size</code></td><td>Lighting window (Scene tab)</td><td>Maximum width/height of each lightmap atlas texture (for example <code>1024</code> or <code>2048</code>). Larger atlases pack more objects into fewer texture switches.</td></tr><tr><td><code>Max Distance</code></td><td>URP Asset &gt; <code>Shadows</code></td><td>Cutoff distance in meters for real-time shadows. Shorter distance keeps texels sharper and skips distant shadow casters.</td></tr><tr><td><code>Cascade Count</code></td><td>URP Asset &gt; <code>Shadows</code></td><td>Number of shadow map slices for the Directional Light (1 to 4). Each cascade costs an extra shadow pass of casters inside it.</td></tr><tr><td><code>Light Probes</code> vs <code>Reflection Probes</code></td><td>Scene Light objects</td><td><code>Light Probes</code> store diffuse indirect light at 3D points for moving objects. <code>Reflection Probes</code> capture cubemaps for specular reflections and cost more VRAM.</td></tr></tbody></table></div></section>
+<section class="lvl" id="s4"><h2>Common mistakes and traps</h2><ul><li><b>Forgetting <code>UV2</code> or <code>Generate Lightmap UVs</code>:</b> Unity falls back to <code>UV0</code>. If <code>UV0</code> has mirrored or overlapping islands (common on symmetrical props), black blotches and bright seams appear after baking.</li><li><b>Looking for <code>Generate Lightmap UVs</code> in the Lighting window:</b> It lives in the FBX <code>Model</code> Import Settings tab, not in the Lighting window.</li><li><b>Cranking <code>Lightmap Resolution</code> too high:</b> Setting 80 or 100 texels per unit on large scenes generates dozens of 2K lightmaps that fill mobile VRAM and take forever to bake.</li><li><b>Leaving <code>Cast Shadows</code> on tiny debris or decorative point lights:</b> Each real-time shadow-casting point light renders up to six cubemap faces of shadow casters, exploding draw calls.</li><li><b>Using <code>Realtime</code> Reflection Probes everywhere:</b> Updating cubemaps every frame costs heavy GPU rendering passes. Keep Reflection Probes set to <code>Baked</code> unless a mirror-like dynamic reflection is essential.</li></ul></section>
+<section class="lvl" id="s5"><h2>How to verify it worked</h2><ol><li>In Scene view, switch the Draw Mode dropdown (top bar) to <code>Baked Lightmap</code> or <code>Texel Validity</code> to inspect texel density and confirm there are no overlapping UVs.</li><li>Open <span class="menu">Window &gt; Analysis &gt; Frame Debugger</span>, click <code>Enable</code>, and expand the frame tree: check how many <code>MainLightShadow</code> or <code>AdditionalLightsShadow</code> passes appear and how many draw calls each shadow pass submits.</li><li>Open the Lighting window <code>Baked Lightmaps</code> tab to see the exact number and memory size of generated lightmap textures, and move a dynamic character across shadows to verify <code>Light Probes</code> shade it smoothly.</li></ol></section>
+</main>
+<nav class="guide-nav" aria-label="Guide navigation"><a href="07-overdraw-ui.html">Previous: Level 7 - Overdraw, particles and UI</a><a href="../index.html#lighting">Back to main guide (Level 8)</a><a href="09-culling.html">Next: Level 9 - Culling</a></nav>
+<footer><p>Checked in Unity 6000.3 (URP 17.3; GPU Occlusion Culling applies from 6000.1+) and Blender 4.2 or newer (checked in 5.3).</p></footer>
+</div>
+</body></html>

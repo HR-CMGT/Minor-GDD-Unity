@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Level 1: Export and import settings - Game Optimization Bible</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fafbfc;--surface:#ffffff;--surface2:#f1f4f8;--ink:#0f172a;--muted:#546074;--line:#e0e5ec;
+  --accent:#0b6e99;--accent-ink:#ffffff;--code-bg:#eef2f7;--shadow:rgba(15,23,42,.10);
+  --r-artist:#b8326a;--r-dev:#2a63d4;--r-both:#5e6b7d;
+  --good:#17794a;--bad:#b3261e;
+  --bar-a:#0b6e99;--bar-b:#5aa0c0;--bar-c:#a9cde0;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --display:"Space Grotesk","Inter",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1117;--surface:#151b23;--surface2:#1c2430;--ink:#e8edf3;--muted:#9aa7b8;--line:#2a3441;
+    --accent:#5cc8e8;--accent-ink:#0d1117;--code-bg:#1c2430;--shadow:rgba(0,0,0,.5);
+    --r-artist:#f27bb0;--r-dev:#7aa7ff;--r-both:#9aa7b8;
+    --good:#5fd08f;--bad:#ff8c85;
+    --bar-a:#5cc8e8;--bar-b:#3b8fb0;--bar-c:#24566c;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1117;--surface:#151b23;--surface2:#1c2430;--ink:#e8edf3;--muted:#9aa7b8;--line:#2a3441;
+  --accent:#5cc8e8;--accent-ink:#0d1117;--code-bg:#1c2430;--shadow:rgba(0,0,0,.5);
+  --r-artist:#f27bb0;--r-dev:#7aa7ff;--r-both:#9aa7b8;
+  --good:#5fd08f;--bad:#ff8c85;
+  --bar-a:#5cc8e8;--bar-b:#3b8fb0;--bar-c:#24566c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 80px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+a{color:var(--accent)}
+.prog{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;background:transparent;z-index:40}
+.prog i{display:block;height:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0)}
+.wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:960px){.wrap{grid-template-columns:190px minmax(0,1fr);gap:48px}}
+h1,h2,h3,h4{font-family:var(--display);font-weight:600;line-height:1.2;letter-spacing:-.01em}
+.hero{grid-column:1/-1;padding:8px 0 4px;max-width:62ch}
+.hero h1{margin:0 0 8px;font-size:clamp(2rem,6vw,2.8rem);font-weight:700}
+.hero p{margin:0 0 14px;color:var(--muted)}
+.filter{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--surface);gap:2px}
+.filter button{font:inherit;font-size:.95rem;font-weight:500;min-height:40px;padding:4px 16px;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
+.filter button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+nav.toc{min-width:0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 3px);z-index:30;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:0;padding:6px 0}
+nav.toc ol{display:flex;gap:6px;overflow-x:auto;margin:0;padding:2px;list-style:none}
+nav.toc a{display:flex;gap:6px;align-items:center;white-space:nowrap;min-height:40px;padding:2px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);text-decoration:none;font-size:.9rem}
+nav.toc a b{font-family:var(--mono);font-weight:500;color:var(--accent);font-size:.85rem}
+nav.toc a:hover{color:var(--ink);border-color:var(--muted)}
+@media (min-width:960px){
+  nav.toc{align-self:start;min-width:0;max-width:190px;margin:0;padding:0;border:0;background:transparent;top:calc(env(safe-area-inset-top,0px) + 24px)}
+  nav.toc ol{flex-direction:column;overflow:visible;gap:0;border-left:1px solid var(--line)}
+  nav.toc a{border:0;border-radius:0;background:transparent;min-height:34px;padding:6px 12px;margin-left:-1px;border-left:2px solid transparent;white-space:normal;align-items:flex-start;line-height:1.35;overflow-wrap:anywhere}
+  nav.toc a:hover{border-left-color:var(--accent)}
+}
+main{min-width:0}
+section.lvl{padding:40px 0 8px;border-top:1px solid var(--line);scroll-margin-top:64px;min-width:0}
+@media (min-width:960px){section.lvl{scroll-margin-top:16px}}
+section.lvl:first-of-type{border-top:0}
+.eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:.85rem;color:var(--muted);margin:0 0 4px}
+.eyebrow b{font-family:var(--mono);font-weight:500;color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+.bars{display:inline-flex;gap:3px;align-items:center}
+.bars i{width:14px;height:6px;border-radius:2px;background:var(--line);display:inline-block}
+.bars i.on{background:var(--accent)}
+section.lvl h2{margin:0 0 6px;font-size:clamp(1.6rem,4.5vw,2.1rem)}
+.why{margin:0 0 20px;color:var(--muted);max-width:60ch;font-size:1.05rem}
+p{margin:0 0 12px;max-width:60ch}
+.grp{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0 0 24px;align-items:start}
+@media (min-width:860px){.grp.has-img{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px}}
+.grp h3{margin:0 0 6px;font-size:1.05rem;grid-column:1/-1}
+figure.shot{margin:0;min-width:0}
+.zoom{display:block;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:zoom-in;overflow:hidden;box-shadow:0 2px 10px var(--shadow);max-width:100%}
+.zoom img{display:block;width:auto;height:auto;max-width:100%;max-height:480px}
+figure.shot figcaption{font-size:.88rem;color:var(--muted);margin-top:6px;max-width:60ch}
+ol.steps{margin:0;padding:0;list-style:none;min-width:0}
+ol.steps li{position:relative;padding:6px 0 6px 38px;margin:0;max-width:60ch}
+ol.steps li::before{content:attr(data-n);position:absolute;left:0;top:7px;width:26px;height:26px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);font-family:var(--mono);font-size:.8rem;display:grid;place-items:center;color:var(--ink)}
+.role{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:8px}
+.role::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--r-both)}
+.role.artist::before{background:var(--r-artist)}.role.dev::before{background:var(--r-dev)}
+.role.artist{color:var(--r-artist)}.role.dev{color:var(--r-dev)}
+.dd{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:0 0 12px;overflow:hidden}
+@media (min-width:640px){.dd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.dd>div{padding:10px 14px;display:flex;gap:10px;align-items:flex-start;min-width:0}
+.dd>div+div{border-top:1px solid var(--line)}
+@media (min-width:640px){.dd>div+div{border-top:0;border-left:1px solid var(--line)}}
+.dd svg{width:20px;height:20px;flex:none;margin-top:3px}
+.dd .do svg{fill:var(--good)}.dd .dont svg{fill:var(--bad)}
+.dd b{display:block;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+.dd .do b{color:var(--good)}.dd .dont b{color:var(--bad)}
+.dd span.t{display:block;min-width:0;overflow-wrap:anywhere}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+.stats div{flex:1 1 110px;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 12px}
+.stats .num{display:block;font-family:var(--display);font-weight:600;font-size:1.6rem;line-height:1.2}
+.stats .l{color:var(--muted);font-size:.88rem}
+details.more{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+details.more>summary{cursor:pointer;font-weight:500;padding:10px 14px;min-height:44px;list-style:none;display:flex;align-items:center;gap:10px;color:var(--accent)}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"+";font-family:var(--mono);width:20px;text-align:center}
+details.more[open]>summary::before{content:"-"}
+details.more>div{padding:0 14px 8px;border-top:1px solid var(--line);padding-top:12px}
+details.more h4{margin:14px 0 6px;font-size:1rem}
+details.more ul{margin:0 0 12px;padding-left:20px}
+details.more li{margin:0 0 6px;max-width:60ch}
+.note{background:var(--surface2);border-left:3px solid var(--accent);padding:8px 12px;border-radius:0 8px 8px 0;margin:0 0 12px;max-width:60ch}
+code,.menu{font-family:var(--mono);font-size:.84em;background:var(--code-bg);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;margin:0 0 14px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:480px;font-size:.95rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--surface2);font-weight:600}
+tr:last-child td{border-bottom:0}
+caption{caption-side:top;text-align:left;padding:8px 12px;font-weight:600;color:var(--muted)}
+figure.diagram{margin:0 0 14px}
+figure.diagram svg{width:100%;height:auto;max-width:520px;display:block}
+figure.diagram figcaption{font-size:.88rem;color:var(--muted);margin-top:4px}
+svg text{font-family:var(--font)}
+.sb{fill:var(--surface2);stroke:var(--line);stroke-width:1.5}
+.sbar1{fill:var(--bar-a)}.sbar2{fill:var(--bar-b)}.sbar3{fill:var(--bar-c)}
+.st{fill:var(--ink);font-size:13px;font-weight:500}
+.sm{fill:var(--muted);font-size:11px}
+.check{list-style:none;padding:0;margin:0}
+.check li{margin:0 0 4px;max-width:none}
+.check label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;min-height:32px}
+.check input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--accent)}
+.xp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 16px;background:var(--surface)}
+.xp b{font-family:var(--display);font-size:1.2rem}
+.xp .bar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;margin-top:8px}
+.xp .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0 0 16px}
+@media (min-width:760px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.cols>div{min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--surface)}
+.cols h3{margin:0 0 8px;font-size:1.05rem}
+.cols ul{margin:0;padding-left:20px}
+button.reset{font:inherit;font-size:.95rem;padding:8px 16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;cursor:pointer;min-height:44px}
+button.reset:hover{border-color:var(--muted)}
+dialog.lb{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:12px;max-width:min(96vw,1240px);max-height:94vh;overflow:auto}
+dialog.lb::backdrop{background:rgba(8,12,18,.72)}
+dialog.lb img{display:block;max-width:100%;height:auto;margin:0 auto}
+dialog.lb p{margin:8px 0 0;font-size:.9rem;color:var(--muted)}
+dialog.lb .close{position:sticky;top:0;float:right;font:inherit;font-size:.95rem;min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer;margin:0 0 8px 8px}
+footer{grid-column:1/-1;color:var(--muted);font-size:.9rem;max-width:60ch;padding-top:16px;border-top:1px solid var(--line)}
+
+.ib{display:block;position:relative;width:fit-content;max-width:100%;margin:0 auto;line-height:0}
+.mk{position:absolute;min-height:20px;border:3px solid var(--accent);border-radius:6px;background:color-mix(in srgb,var(--accent) 14%,transparent);pointer-events:none}
+.mk b{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:600 11px/18px var(--mono);text-align:center}
+@media (max-width:640px){.mk{min-height:12px;border-width:2px}.mk b{width:14px;height:14px;font-size:9px;line-height:14px;right:2px}}
+dialog.lb .ib img{max-width:calc(min(96vw,1240px) - 40px);max-height:80vh;width:auto;height:auto}
+
+.pairfig{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0 0 18px}
+@media (min-width:640px){.pairfig{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.pf{min-width:0}
+.pl{display:flex;gap:8px;align-items:center;margin:0 0 6px;font-weight:600;font-size:.95rem}
+.pl svg{width:20px;height:20px;flex:none}
+.pf.good .pl{color:var(--good)}.pf.good .pl svg{fill:var(--good)}
+.pf.bad .pl{color:var(--bad)}.pf.bad .pl svg{fill:var(--bad)}
+.pairfig .zoom img{max-height:360px}
+.wide{max-width:640px;margin:0 0 18px}
+:root{--guide-bg:#c2410c;--guide-hover:#9a3412;--guide-ink:#ffffff;--guide-border:#9a3412}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--guide-bg:#fb923c;--guide-hover:#fdba74;--guide-ink:#0d1117;--guide-border:#ea580c}}
+:root[data-theme="dark"]{--guide-bg:#fb923c;--guide-hover:#fdba74;--guide-ink:#0d1117;--guide-border:#ea580c}
+.deep-link{display:flex;justify-content:center;margin:22px 0 8px}
+.deep-link a{display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:44px;padding:11px 22px;border:1px solid var(--guide-border);border-radius:999px;background:var(--guide-bg);color:var(--guide-ink);text-decoration:none;text-align:center;font-size:.96rem;font-weight:700;line-height:1.35;box-shadow:0 3px 10px var(--shadow);transition:background-color .15s ease,transform .15s ease,box-shadow .15s ease}
+.deep-link a:hover{background:var(--guide-hover);border-color:var(--guide-hover);transform:translateY(-1px);box-shadow:0 5px 14px var(--shadow)}
+.deep-link a:focus-visible{outline:3px solid var(--guide-bg);outline-offset:3px;border-radius:999px}
+.guide-fig{margin:16px 0;min-width:0;max-width:720px}
+.guide-fig .ib{display:block;position:relative;width:fit-content;max-width:100%;margin:0;line-height:0;overflow:visible}
+.guide-fig img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 2px 10px var(--shadow)}
+.guide-fig figcaption{font-size:.88rem;color:var(--muted);margin-top:6px;max-width:60ch}
+.guide-top{grid-column:1/-1;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.guide-top a{display:inline-flex;align-items:center;min-height:40px;font-size:.95rem;font-weight:500;text-decoration:none}
+.guide-top a:hover{text-decoration:underline}
+main.guide ul,main.guide ol{margin:0 0 12px;padding-left:20px}
+main.guide li{margin:0 0 6px;max-width:60ch}
+.guide-nav{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:16px 0 0;border-top:1px solid var(--line)}
+.guide-nav a{display:inline-flex;align-items:center;max-width:100%;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-decoration:none;font-size:.95rem;font-weight:500}
+.guide-nav a:hover{border-color:var(--accent);background:var(--surface2)}
+</style>
+</head><body>
+<div class="wrap">
+<div class="guide-top"><a href="../index.html#import-export">Back to main guide (Level 1)</a></div>
+<header class="hero"><p class="eyebrow"><b>Level 1 Deep Dive</b></p><h1>Export and import settings</h1><p class="lead">This guide covers how meshes and textures leave Blender and enter Unity 6 URP. Getting scale, Rig, Read/Write, compression, and mipmaps right at the start prevents memory bloat and broken physics later.</p></header>
+<nav class="toc" aria-label="Sections"><ol><li><a href="#s1"><b>1</b>What happens under the hood</a></li><li><a href="#s2"><b>2</b>Step-by-step in Blender and Unity 6 URP</a></li><li><a href="#s3"><b>3</b>Key settings explained</a></li><li><a href="#s4"><b>4</b>Common mistakes and traps</a></li><li><a href="#s5"><b>5</b>How to verify it worked</a></li></ol></nav>
+<main class="guide">
+<section class="lvl" id="s1"><h2>What happens under the hood</h2><p>Every asset you export from Blender gets translated twice: once by the FBX exporter into an interchange file, and once by Unity's asset importers into runtime GPU and CPU buffers. If an asset carries unapplied scale, extra lights, an unused animation rig, or uncompressed textures, Unity stores that extra data in your build and in memory every time the scene loads.</p><ul><li><b>Scale and physics:</b> Unity physics (gravity, mass, Rigidbody forces, and collider tolerances) assumes <code>1 Unity unit = 1 meter</code>. An imported prop with scale <code>0.01</code> or <code>100</code> forces shaders, LOD distances, and physics joints to compensate constantly.</li><li><b>CPU vs GPU memory copies:</b> By default, Unity uploads meshes and textures to GPU memory (VRAM) and frees the raw CPU copy. Enabling <code>Read/Write</code> tells Unity to keep an extra copy in system RAM so scripts can read or edit pixels and vertices. For textures, this doubles memory usage. For meshes, it keeps a duplicate CPU copy and disables optimizations like Vertex Compression and dynamic batching.</li><li><b>Compression types:</b> Texture formats like <code>BC7</code> and <code>ASTC</code> stay compressed inside VRAM, so the GPU reads smaller blocks directly. By contrast, <code>Crunch</code> on textures and <code>Mesh Compression</code> on FBX files only shrink files on disk; both decompress before or during GPU upload, saving no runtime memory.</li><li><b>Mipmaps:</b> Generating mipmaps creates a chain of half-size textures (<code>1024</code>, <code>512</code>, <code>256</code>, down to <code>1x1</code>) so distant 3D objects sample smaller texels instead of shimmering. That chain adds about 33% more texture memory and disk size.</li></ul></section>
+<section class="lvl" id="s2"><h2>Step-by-step in Blender and Unity 6 URP</h2><ol><li><b>Check Blender units:</b> In Properties, open <span class="menu">Scene &gt; Units</span> and confirm <code>Unit System</code> is <code>Metric</code> and <code>Unit Scale</code> is <code>1.0</code>. Place a <code>1 m</code> cube or a <code>2 m</code> doorway next to your prop to verify real-world size.</li><li><b>Apply transforms in Blender:</b> In Object Mode, select your mesh and open the <code>N</code> panel (<code>Item</code> tab). If Scale is not <code>1, 1, 1</code> or Rotation is not <code>0, 0, 0</code>, press <code>Ctrl+A</code> to open the Apply menu and pick <code>Rotation &amp; Scale</code> (<span class="menu">Object &gt; Apply &gt; Rotation &amp; Scale</span>).</li><li><b>Export FBX from Blender (4.2 to 5.3):</b> Select the objects you want to export, open <span class="menu">File &gt; Export &gt; FBX (.fbx)</span>, tick <code>Selected Objects</code>, set <code>Object Types</code> to <code>Mesh</code> (add <code>Armature</code> only for skinned characters), set <code>Apply Scalings</code> to <code>FBX All</code>, keep <code>Forward</code> at <code>-Z</code> and <code>Up</code> at <code>Y</code>, uncheck <code>Add Leaf Bones</code>, and keep <code>Apply Modifiers</code> checked.</li></ol><figure class="guide-fig"><span class="ib"><img src="../img/b01_fbx_export.png" width="480" height="1516" alt="Blender FBX export settings panel" loading="lazy"><span class="mk" data-role="artist" role="img" aria-label="1: Object Types (Mesh)" style="left:9.38%;top:25.20%;width:87.08%;height:15.30%"><b>1</b></span><span class="mk" data-role="artist" role="img" aria-label="2: Apply Scalings (FBX All)" style="left:8.33%;top:52.24%;width:87.92%;height:2.77%"><b>2</b></span><span class="mk" data-role="artist" role="img" aria-label="3: Forward (-Z) and Up (Y)" style="left:19.79%;top:55.41%;width:76.46%;height:5.94%"><b>3</b></span></span><figcaption>Blender FBX export settings: Selected Objects enabled, Mesh selected, Apply Scalings set to FBX All, and Add Leaf Bones unchecked.</figcaption></figure><ol start="4"><li><b>Clean Model and Rig tabs in Unity:</b> Select the FBX in the Project window. Under <code>Model</code>, uncheck <code>Import Cameras</code> and <code>Import Lights</code>, keep <code>Normals</code> on <code>Import</code> if you authored shading in Blender, and leave <code>Read/Write</code> unchecked. Switch to the <code>Rig</code> tab and set <code>Animation Type</code> to <code>None</code> for static props, then click <code>Apply</code>.</li></ol><figure class="guide-fig"><span class="ib"><img src="../img/u03_model_tab.png" width="935" height="1400" alt="Unity FBX Model import tab" loading="lazy"><span class="mk" data-role="dev" role="img" aria-label="1: Import Cameras and Import Lights" style="left:3.21%;top:28.29%;width:94.12%;height:4.79%"><b>1</b></span><span class="mk" data-role="dev" role="img" aria-label="2: Read/Write" style="left:3.21%;top:42.57%;width:94.12%;height:2.43%"><b>2</b></span></span><figcaption>Unity Model tab: keep Read/Write, Import Cameras, and Import Lights off, and keep Normals set to Import.</figcaption></figure><figure class="guide-fig"><span class="ib"><img src="../img/u04_rig_none.png" width="1400" height="1237" alt="Unity FBX Rig tab set to None" loading="lazy"><span class="mk" data-role="dev" role="img" aria-label="3: Animation Type" style="left:2.86%;top:24.25%;width:94.29%;height:4.04%"><b>3</b></span></span><figcaption>Unity Rig tab: set Animation Type to None on static props so Unity skips generating an unused Animator.</figcaption></figure><ol start="5"><li><b>Configure Texture Import Settings:</b> Select each texture in Unity. In the <code>Default</code> tab, keep <code>Read/Write</code> off, lower <code>Max Size</code> (try <code>512</code> or <code>1024</code> for props), and keep <code>Generate Mipmaps</code> on for 3D meshes or off for 1:1 screen-space UI sprites. Then open each platform tab (<code>PC</code>, <code>Android</code>, <code>iOS</code>), tick <code>Override</code>, and set <code>BC7</code> or <code>DXT</code> on PC and <code>ASTC</code> on mobile and Quest.</li></ol><figure class="guide-fig"><span class="ib"><img src="../img/u01_texture_import.png" width="935" height="1400" alt="Unity Texture Import Settings Inspector" loading="lazy"><span class="mk" data-role="dev" role="img" aria-label="1: Max Size" style="left:4.81%;top:64.29%;width:91.98%;height:2.57%"><b>1</b></span><span class="mk" data-role="dev" role="img" aria-label="2: Compression" style="left:4.81%;top:71.57%;width:91.98%;height:2.57%"><b>2</b></span><span class="mk" data-role="dev" role="img" aria-label="3: Read/Write and Generate Mipmap" style="left:4.81%;top:29.93%;width:91.98%;height:7.21%"><b>3</b></span></span><figcaption>Unity Texture Inspector: keep Read/Write off, cap Max Size per prop, and set platform overrides to BC7 or ASTC.</figcaption></figure></section>
+<section class="lvl" id="s3"><h2>Key settings explained</h2><div class="scroll"><table><thead><tr><th>Setting</th><th>Where</th><th>What it actually changes</th></tr></thead><tbody><tr><td><code>Apply Scalings: FBX All</code></td><td>Blender FBX Export</td><td>Bakes Blender unit conversion cleanly into the FBX so 1 Blender unit arrives as 1 Unity unit when Blender Unit Scale is <code>1.0</code>.</td></tr><tr><td><code>Apply Transform</code></td><td>Blender FBX Export</td><td>Experimental checkbox that rotates axes during export. Keep it off for rigged assets because it can break armatures and animations; for static props after <code>Ctrl+A</code> and <code>FBX All</code>, it is optional.</td></tr><tr><td><code>Animation Type: None</code></td><td>Unity Rig Tab</td><td>Stops Unity from generating an unused <code>Avatar</code> asset and <code>Animator</code> component on static props.</td></tr><tr><td><code>Read/Write</code> (Mesh)</td><td>Unity Model Tab</td><td>Keeps a CPU copy of mesh buffers in RAM. Only enable it if a script edits vertices at runtime, or if the mesh is used by a Particle System Shape module, Terrain Detail Mesh, or non-standard Mesh Collider.</td></tr><tr><td><code>Mesh Compression</code></td><td>Unity Model Tab</td><td>Quantizes vertex data inside the asset file on disk to shrink download size. It decompresses at load time so it saves no runtime RAM, and turning it on disables project-wide <code>Vertex Compression</code> (FP16), which is what actually saves runtime memory.</td></tr><tr><td><code>Read/Write</code> (Texture)</td><td>Unity Texture Tab</td><td>Keeps a second uncompressed CPU copy in system RAM alongside the VRAM copy, doubling texture memory. Leave off unless scripts call <code>GetPixel</code> or <code>SetPixels</code>.</td></tr><tr><td><code>Generate Mipmaps</code></td><td>Unity Texture Tab</td><td>Adds ~33% memory for downscaled mip levels. Keep on for 3D objects, downscaled UI, and 3D World Space UI. Turn off for 2D screen-space UI rendered at 1:1 resolution.</td></tr><tr><td><code>BC7 / ASTC / Crunch</code></td><td>Unity Platform Tabs</td><td><code>BC7</code> (PC) and <code>ASTC</code> (Android, iOS, Quest) stay compressed in VRAM. <code>Crunch</code> only shrinks disk/download size for DXT and ETC (not BC7 or ASTC), costs CPU time at load, and saves no VRAM.</td></tr></tbody></table></div></section>
+<section class="lvl" id="s4"><h2>Common mistakes and traps</h2><ul><li><b>Pressing Ctrl+A and stopping:</b> Pressing <code>Ctrl+A</code> only opens the Apply menu. You must click <code>Rotation &amp; Scale</code> (or <code>All Transforms</code>) and confirm the <code>N</code> panel reads Scale <code>1, 1, 1</code>.</li><li><b>Claiming mipmaps make 1:1 UI blurry:</b> Mipmaps do not blur a UI sprite shown at 1:1 pixel size; they simply waste ~33% memory. Mipmaps only soften UI if a sprite is scaled down below its source pixels, where mipmaps actually prevent harsh shimmering.</li><li><b>Using Mesh Compression to save RAM:</b> Turning <code>Mesh Compression</code> to <code>High</code> shrinks disk files, breaks project-wide FP16 <code>Vertex Compression</code>, and can deform subtle hard-surface geometry without saving runtime memory.</li><li><b>Using Crunch to save VRAM:</b> Students often enable Crunch compression on PC or mobile expecting lower GPU memory. Crunch textures decompress back to DXT or ETC in CPU/RAM before upload, using the exact same VRAM while slowing scene loads.</li><li><b>Non-multiple-of-4 texture sizes:</b> Exporting a <code>1000x1000</code> texture works on modern GPUs, but a <code>1002x1002</code> image is not divisible by 4 and fails block compression (<code>BC7</code>, <code>DXT</code>, <code>ASTC</code>), falling back to huge uncompressed RGBA32 memory.</li></ul></section>
+<section class="lvl" id="s5"><h2>How to verify it worked</h2><ul><li><b>Check scale in the Scene:</b> Drag the imported prefab into an empty Unity scene alongside a default Unity Cube (<code>1x1x1 m</code>). Check the Transform Inspector: Position/Rotation should be clean and Scale must be <code>1, 1, 1</code>, with the asset matching real-world proportions (door ~2 m tall).</li><li><b>Check Hierarchy children:</b> Expand the prefab in the Hierarchy. There should be no stray <code>Camera</code>, <code>Light</code>, or <code>Animator</code> component on static props.</li><li><b>Check Texture memory in the Inspector:</b> Look at the preview footer at the bottom of the Texture Inspector. It prints the exact resolution, chosen platform format (for example <code>RGB(A) Compressed BC7</code> or <code>ASTC 6x6</code>), and exact memory footprint in KB or MB. Compare before and after toggling <code>Read/Write</code> or lowering <code>Max Size</code>.</li></ul></section>
+</main>
+<nav class="guide-nav" aria-label="Guide navigation"><a href="../index.html#import-export">Back to main guide (Level 1)</a><a href="02-measure-first.html">Next: Level 2 - Measure first</a></nav>
+<footer><p>Checked in Unity 6000.3 (URP 17.3; GPU Occlusion Culling applies from 6000.1+) and Blender 4.2 or newer (checked in 5.3).</p></footer>
+</div>
+</body></html>

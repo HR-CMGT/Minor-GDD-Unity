@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Level 2: Measure first - Game Optimization Bible</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fafbfc;--surface:#ffffff;--surface2:#f1f4f8;--ink:#0f172a;--muted:#546074;--line:#e0e5ec;
+  --accent:#0b6e99;--accent-ink:#ffffff;--code-bg:#eef2f7;--shadow:rgba(15,23,42,.10);
+  --r-artist:#b8326a;--r-dev:#2a63d4;--r-both:#5e6b7d;
+  --good:#17794a;--bad:#b3261e;
+  --bar-a:#0b6e99;--bar-b:#5aa0c0;--bar-c:#a9cde0;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --display:"Space Grotesk","Inter",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1117;--surface:#151b23;--surface2:#1c2430;--ink:#e8edf3;--muted:#9aa7b8;--line:#2a3441;
+    --accent:#5cc8e8;--accent-ink:#0d1117;--code-bg:#1c2430;--shadow:rgba(0,0,0,.5);
+    --r-artist:#f27bb0;--r-dev:#7aa7ff;--r-both:#9aa7b8;
+    --good:#5fd08f;--bad:#ff8c85;
+    --bar-a:#5cc8e8;--bar-b:#3b8fb0;--bar-c:#24566c;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1117;--surface:#151b23;--surface2:#1c2430;--ink:#e8edf3;--muted:#9aa7b8;--line:#2a3441;
+  --accent:#5cc8e8;--accent-ink:#0d1117;--code-bg:#1c2430;--shadow:rgba(0,0,0,.5);
+  --r-artist:#f27bb0;--r-dev:#7aa7ff;--r-both:#9aa7b8;
+  --good:#5fd08f;--bad:#ff8c85;
+  --bar-a:#5cc8e8;--bar-b:#3b8fb0;--bar-c:#24566c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 80px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+a{color:var(--accent)}
+.prog{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;background:transparent;z-index:40}
+.prog i{display:block;height:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0)}
+.wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:960px){.wrap{grid-template-columns:190px minmax(0,1fr);gap:48px}}
+h1,h2,h3,h4{font-family:var(--display);font-weight:600;line-height:1.2;letter-spacing:-.01em}
+.hero{grid-column:1/-1;padding:8px 0 4px;max-width:62ch}
+.hero h1{margin:0 0 8px;font-size:clamp(2rem,6vw,2.8rem);font-weight:700}
+.hero p{margin:0 0 14px;color:var(--muted)}
+.filter{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--surface);gap:2px}
+.filter button{font:inherit;font-size:.95rem;font-weight:500;min-height:40px;padding:4px 16px;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
+.filter button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+nav.toc{min-width:0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 3px);z-index:30;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:0;padding:6px 0}
+nav.toc ol{display:flex;gap:6px;overflow-x:auto;margin:0;padding:2px;list-style:none}
+nav.toc a{display:flex;gap:6px;align-items:center;white-space:nowrap;min-height:40px;padding:2px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);text-decoration:none;font-size:.9rem}
+nav.toc a b{font-family:var(--mono);font-weight:500;color:var(--accent);font-size:.85rem}
+nav.toc a:hover{color:var(--ink);border-color:var(--muted)}
+@media (min-width:960px){
+  nav.toc{align-self:start;min-width:0;max-width:190px;margin:0;padding:0;border:0;background:transparent;top:calc(env(safe-area-inset-top,0px) + 24px)}
+  nav.toc ol{flex-direction:column;overflow:visible;gap:0;border-left:1px solid var(--line)}
+  nav.toc a{border:0;border-radius:0;background:transparent;min-height:34px;padding:6px 12px;margin-left:-1px;border-left:2px solid transparent;white-space:normal;align-items:flex-start;line-height:1.35;overflow-wrap:anywhere}
+  nav.toc a:hover{border-left-color:var(--accent)}
+}
+main{min-width:0}
+section.lvl{padding:40px 0 8px;border-top:1px solid var(--line);scroll-margin-top:64px;min-width:0}
+@media (min-width:960px){section.lvl{scroll-margin-top:16px}}
+section.lvl:first-of-type{border-top:0}
+.eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:.85rem;color:var(--muted);margin:0 0 4px}
+.eyebrow b{font-family:var(--mono);font-weight:500;color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+.bars{display:inline-flex;gap:3px;align-items:center}
+.bars i{width:14px;height:6px;border-radius:2px;background:var(--line);display:inline-block}
+.bars i.on{background:var(--accent)}
+section.lvl h2{margin:0 0 6px;font-size:clamp(1.6rem,4.5vw,2.1rem)}
+.why{margin:0 0 20px;color:var(--muted);max-width:60ch;font-size:1.05rem}
+p{margin:0 0 12px;max-width:60ch}
+.grp{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0 0 24px;align-items:start}
+@media (min-width:860px){.grp.has-img{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px}}
+.grp h3{margin:0 0 6px;font-size:1.05rem;grid-column:1/-1}
+figure.shot{margin:0;min-width:0}
+.zoom{display:block;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:zoom-in;overflow:hidden;box-shadow:0 2px 10px var(--shadow);max-width:100%}
+.zoom img{display:block;width:auto;height:auto;max-width:100%;max-height:480px}
+figure.shot figcaption{font-size:.88rem;color:var(--muted);margin-top:6px;max-width:60ch}
+ol.steps{margin:0;padding:0;list-style:none;min-width:0}
+ol.steps li{position:relative;padding:6px 0 6px 38px;margin:0;max-width:60ch}
+ol.steps li::before{content:attr(data-n);position:absolute;left:0;top:7px;width:26px;height:26px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);font-family:var(--mono);font-size:.8rem;display:grid;place-items:center;color:var(--ink)}
+.role{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:8px}
+.role::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--r-both)}
+.role.artist::before{background:var(--r-artist)}.role.dev::before{background:var(--r-dev)}
+.role.artist{color:var(--r-artist)}.role.dev{color:var(--r-dev)}
+.dd{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:0 0 12px;overflow:hidden}
+@media (min-width:640px){.dd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.dd>div{padding:10px 14px;display:flex;gap:10px;align-items:flex-start;min-width:0}
+.dd>div+div{border-top:1px solid var(--line)}
+@media (min-width:640px){.dd>div+div{border-top:0;border-left:1px solid var(--line)}}
+.dd svg{width:20px;height:20px;flex:none;margin-top:3px}
+.dd .do svg{fill:var(--good)}.dd .dont svg{fill:var(--bad)}
+.dd b{display:block;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+.dd .do b{color:var(--good)}.dd .dont b{color:var(--bad)}
+.dd span.t{display:block;min-width:0;overflow-wrap:anywhere}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+.stats div{flex:1 1 110px;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 12px}
+.stats .num{display:block;font-family:var(--display);font-weight:600;font-size:1.6rem;line-height:1.2}
+.stats .l{color:var(--muted);font-size:.88rem}
+details.more{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+details.more>summary{cursor:pointer;font-weight:500;padding:10px 14px;min-height:44px;list-style:none;display:flex;align-items:center;gap:10px;color:var(--accent)}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"+";font-family:var(--mono);width:20px;text-align:center}
+details.more[open]>summary::before{content:"-"}
+details.more>div{padding:0 14px 8px;border-top:1px solid var(--line);padding-top:12px}
+details.more h4{margin:14px 0 6px;font-size:1rem}
+details.more ul{margin:0 0 12px;padding-left:20px}
+details.more li{margin:0 0 6px;max-width:60ch}
+.note{background:var(--surface2);border-left:3px solid var(--accent);padding:8px 12px;border-radius:0 8px 8px 0;margin:0 0 12px;max-width:60ch}
+code,.menu{font-family:var(--mono);font-size:.84em;background:var(--code-bg);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;margin:0 0 14px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:480px;font-size:.95rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--surface2);font-weight:600}
+tr:last-child td{border-bottom:0}
+caption{caption-side:top;text-align:left;padding:8px 12px;font-weight:600;color:var(--muted)}
+figure.diagram{margin:0 0 14px}
+figure.diagram svg{width:100%;height:auto;max-width:520px;display:block}
+figure.diagram figcaption{font-size:.88rem;color:var(--muted);margin-top:4px}
+svg text{font-family:var(--font)}
+.sb{fill:var(--surface2);stroke:var(--line);stroke-width:1.5}
+.sbar1{fill:var(--bar-a)}.sbar2{fill:var(--bar-b)}.sbar3{fill:var(--bar-c)}
+.st{fill:var(--ink);font-size:13px;font-weight:500}
+.sm{fill:var(--muted);font-size:11px}
+.check{list-style:none;padding:0;margin:0}
+.check li{margin:0 0 4px;max-width:none}
+.check label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;min-height:32px}
+.check input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--accent)}
+.xp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 16px;background:var(--surface)}
+.xp b{font-family:var(--display);font-size:1.2rem}
+.xp .bar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;margin-top:8px}
+.xp .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0 0 16px}
+@media (min-width:760px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.cols>div{min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--surface)}
+.cols h3{margin:0 0 8px;font-size:1.05rem}
+.cols ul{margin:0;padding-left:20px}
+button.reset{font:inherit;font-size:.95rem;padding:8px 16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;cursor:pointer;min-height:44px}
+button.reset:hover{border-color:var(--muted)}
+dialog.lb{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:12px;max-width:min(96vw,1240px);max-height:94vh;overflow:auto}
+dialog.lb::backdrop{background:rgba(8,12,18,.72)}
+dialog.lb img{display:block;max-width:100%;height:auto;margin:0 auto}
+dialog.lb p{margin:8px 0 0;font-size:.9rem;color:var(--muted)}
+dialog.lb .close{position:sticky;top:0;float:right;font:inherit;font-size:.95rem;min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer;margin:0 0 8px 8px}
+footer{grid-column:1/-1;color:var(--muted);font-size:.9rem;max-width:60ch;padding-top:16px;border-top:1px solid var(--line)}
+
+.ib{display:block;position:relative;width:fit-content;max-width:100%;margin:0 auto;line-height:0}
+.mk{position:absolute;min-height:20px;border:3px solid var(--accent);border-radius:6px;background:color-mix(in srgb,var(--accent) 14%,transparent);pointer-events:none}
+.mk b{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:600 11px/18px var(--mono);text-align:center}
+@media (max-width:640px){.mk{min-height:12px;border-width:2px}.mk b{width:14px;height:14px;font-size:9px;line-height:14px;right:2px}}
+dialog.lb .ib img{max-width:calc(min(96vw,1240px) - 40px);max-height:80vh;width:auto;height:auto}
+
+.pairfig{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0 0 18px}
+@media (min-width:640px){.pairfig{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.pf{min-width:0}
+.pl{display:flex;gap:8px;align-items:center;margin:0 0 6px;font-weight:600;font-size:.95rem}
+.pl svg{width:20px;height:20px;flex:none}
+.pf.good .pl{color:var(--good)}.pf.good .pl svg{fill:var(--good)}
+.pf.bad .pl{color:var(--bad)}.pf.bad .pl svg{fill:var(--bad)}
+.pairfig .zoom img{max-height:360px}
+.wide{max-width:640px;margin:0 0 18px}
+:root{--guide-bg:#c2410c;--guide-hover:#9a3412;--guide-ink:#ffffff;--guide-border:#9a3412}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--guide-bg:#fb923c;--guide-hover:#fdba74;--guide-ink:#0d1117;--guide-border:#ea580c}}
+:root[data-theme="dark"]{--guide-bg:#fb923c;--guide-hover:#fdba74;--guide-ink:#0d1117;--guide-border:#ea580c}
+.deep-link{display:flex;justify-content:center;margin:22px 0 8px}
+.deep-link a{display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:44px;padding:11px 22px;border:1px solid var(--guide-border);border-radius:999px;background:var(--guide-bg);color:var(--guide-ink);text-decoration:none;text-align:center;font-size:.96rem;font-weight:700;line-height:1.35;box-shadow:0 3px 10px var(--shadow);transition:background-color .15s ease,transform .15s ease,box-shadow .15s ease}
+.deep-link a:hover{background:var(--guide-hover);border-color:var(--guide-hover);transform:translateY(-1px);box-shadow:0 5px 14px var(--shadow)}
+.deep-link a:focus-visible{outline:3px solid var(--guide-bg);outline-offset:3px;border-radius:999px}
+.guide-fig{margin:16px 0;min-width:0;max-width:720px}
+.guide-fig .ib{display:block;position:relative;width:fit-content;max-width:100%;margin:0;line-height:0;overflow:visible}
+.guide-fig img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 2px 10px var(--shadow)}
+.guide-fig figcaption{font-size:.88rem;color:var(--muted);margin-top:6px;max-width:60ch}
+.guide-top{grid-column:1/-1;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.guide-top a{display:inline-flex;align-items:center;min-height:40px;font-size:.95rem;font-weight:500;text-decoration:none}
+.guide-top a:hover{text-decoration:underline}
+main.guide ul,main.guide ol{margin:0 0 12px;padding-left:20px}
+main.guide li{margin:0 0 6px;max-width:60ch}
+.guide-nav{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:16px 0 0;border-top:1px solid var(--line)}
+.guide-nav a{display:inline-flex;align-items:center;max-width:100%;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-decoration:none;font-size:.95rem;font-weight:500}
+.guide-nav a:hover{border-color:var(--accent);background:var(--surface2)}
+</style>
+</head><body>
+<div class="wrap">
+<div class="guide-top"><a href="../index.html#measure">Back to main guide (Level 2)</a></div>
+<header class="hero"><p class="eyebrow"><b>Level 2 Deep Dive</b></p><h1>Measure first</h1><p class="lead">This guide explains how to measure frame time on real hardware before optimizing anything. Using the Game View Stats panel, Unity Profiler, and Frame Debugger together tells you whether the CPU or GPU is holding back your framerate.</p></header>
+<nav class="toc" aria-label="Sections"><ol><li><a href="#s1"><b>1</b>What happens under the hood</a></li><li><a href="#s2"><b>2</b>Step-by-step in Unity 6 URP</a></li><li><a href="#s3"><b>3</b>Key settings and platform budgets explained</a></li><li><a href="#s4"><b>4</b>Common mistakes and traps</a></li><li><a href="#s5"><b>5</b>How to verify it worked</a></li></ol></nav>
+<main class="guide">
+<section class="lvl" id="s1"><h2>What happens under the hood</h2><p>A frame finishes only when both the CPU and the GPU finish their work for that frame. Your frame budget is <code>1000 ms / target fps</code>: <code>33.3 ms</code> at 30 fps, <code>16.7 ms</code> at 60 fps, <code>13.9 ms</code> at 72 Hz (Quest default), and <code>11.1 ms</code> at 90 fps.</p><ul><li><b>CPU work:</b> Runs gameplay scripts, physics, animations, culling, sorting, and builds draw commands for the graphics API. If the CPU takes 22 ms and the GPU takes 8 ms, you are <b>CPU-bound</b> and run at 45 fps; cutting polygon counts will not help.</li><li><b>GPU work:</b> Transforms vertices, rasterizes triangles, runs fragment shaders (lighting, shadows, alpha overdraw), and executes post-processing. If the GPU takes 22 ms and the CPU waits for it, you are <b>GPU-bound</b>; simplifying C# scripts will not help.</li><li><b>Why the Unity Editor lies:</b> Running Play Mode inside the Editor adds Inspector serialization, Scene view redraws, Editor UI overhead, and runs on your development PC instead of a phone or headset GPU. Never trust Editor FPS numbers as final performance proof.</li></ul></section>
+<section class="lvl" id="s2"><h2>Step-by-step in Unity 6 URP</h2><ol><li><b>Quick sanity check with Game View Stats:</b> Click the <code>Stats</code> button in the top-right corner of the Game view. Watch <code>Batches</code> and <code>SetPass calls</code> for CPU draw submission load, and <code>Tris</code> and <code>Verts</code> for geometry load. Ignore the Editor FPS number.</li></ol><figure class="guide-fig"><span class="ib"><img src="../img/u05_stats.png" width="1400" height="866" alt="Unity Game View Stats overlay" loading="lazy"><span class="mk" data-role="both" role="img" aria-label="1: Stats button" style="left:86.29%;top:5.77%;width:5.14%;height:4.16%"><b>1</b></span><span class="mk" data-role="both" role="img" aria-label="2: Batches, Tris and SetPass calls" style="left:62.00%;top:34.18%;width:34.43%;height:12.24%"><b>2</b></span></span><figcaption>Game View Stats panel: check Batches, SetPass calls, Tris, and Verts for quick sanity checks, not Editor FPS.</figcaption></figure><ol start="2"><li><b>Make a Development Build:</b> Open <span class="menu">File &gt; Build Profiles</span>, select your target platform (PC, Android, or Quest), and tick <code>Development Build</code> and <code>Autoconnect Profiler</code> under <code>Platform Settings</code>. Build and run on the actual target device.</li></ol><figure class="guide-fig"><span class="ib"><img src="../img/u18_build_profiles.png" width="1400" height="973" alt="Unity Build Profiles window" loading="lazy"><span class="mk" data-role="both" role="img" aria-label="1: Development Build" style="left:26.57%;top:59.61%;width:25.00%;height:3.29%"><b>1</b></span></span><figcaption>Build Profiles window: enable Development Build and Autoconnect Profiler before building to your target device.</figcaption></figure><ol start="3"><li><b>Read CPU vs GPU wait in Unity Profiler:</b> Open <span class="menu">Window &gt; Analysis &gt; Profiler</span> and verify the target dropdown at the top shows your connected device (not <code>Editor</code>). Record a few seconds during a heavy gameplay moment, pause, and click the tallest spike in <code>CPU Usage</code>.</li><li><b>Tell CPU-bound from GPU-bound:</b> Switch <code>CPU Usage</code> to <code>Timeline</code> view. Look at the main thread and render thread: if you see long <code>Gfx.WaitForPresentOnGfxThread</code> blocks, the CPU finished early and is waiting on the GPU (GPU-bound). If <code>PlayerLoop</code> scripts, <code>Physics</code>, or <code>RenderLoop.Draw</code> fill the whole frame without waiting, you are CPU-bound.</li></ol><figure class="guide-fig"><span class="ib"><img src="../img/u21_profiler.png" width="2240" height="1536" alt="Unity Profiler CPU Usage timeline" loading="lazy"><span class="mk" data-role="both" role="img" aria-label="1: Play Mode and Record button" style="left:39.96%;top:6.77%;width:9.46%;height:2.86%"><b>1</b></span><span class="mk" data-role="both" role="img" aria-label="2: CPU Usage module" style="left:24.02%;top:15.36%;width:16.25%;height:13.41%"><b>2</b></span><span class="mk" data-role="both" role="img" aria-label="3: Timeline view and Live toggle" style="left:24.11%;top:29.17%;width:19.73%;height:2.60%"><b>3</b></span></span><figcaption>Unity Profiler connected to a device build: use CPU Usage and Timeline view to see whether CPU work or GPU wait fills the frame.</figcaption></figure><ol start="5"><li><b>Inspect draw calls and memory:</b> Open <span class="menu">Window &gt; Analysis &gt; Frame Debugger</span> and click <code>Enable</code> to step through every draw call in the frame. Check the <code>Memory</code> Profiler module (or install the <code>Memory Profiler</code> package) to see which textures and meshes fill RAM and VRAM.</li></ol></section>
+<section class="lvl" id="s3"><h2>Key settings and platform budgets explained</h2><p>Each profiling tool answers a different question:</p><ul><li><b>Game View Stats:</b> Fast live counter for geometry and batch counts inside the Editor. Useful to spot an accidental 2 million triangle prop immediately, not for timing.</li><li><b>Profiler CPU Usage &amp; Rendering modules:</b> Shows exact millisecond cost per frame on the device, draw call counts, SetPass calls, shadow casters, and GC allocations.</li><li><b>Frame Debugger:</b> Pauses one frame and replays every draw call one by one, showing the exact shader pass, render target, and batch-break reason.</li><li><b>Rendering Debugger (<span class="menu">Window &gt; Analysis &gt; Rendering Debugger</span>):</b> Visualizes overdraw heatmaps and lighting complexity directly in the viewport.</li></ul><p><b>Example starting budgets</b> (these are practical starting targets to plan with, not strict Unity engine rules; always measure on your target device):</p><div class="scroll"><table><thead><tr><th>Metric</th><th>PC (mid)</th><th>Mobile</th><th>Meta Quest 2 / 3</th></tr></thead><tbody><tr><td>Target framerate</td><td>60 fps (16.7 ms)</td><td>30 or 60 fps (33.3 / 16.7 ms)</td><td>72 Hz default (13.9 ms) to 90 Hz (11.1 ms)</td></tr><tr><td>Tris on screen</td><td>1 to 3 million</td><td>100,000 to 300,000</td><td>Under 750k (Q2) / under 1.5M (Q3)</td></tr><tr><td>Draw calls / Batches</td><td>1000 to 3000</td><td>100 to 300</td><td>Under 100 (Q2) / under 200 (Q3), shadow passes included</td></tr><tr><td>Texture memory</td><td>1 to 3 GB</td><td>200 to 500 MB</td><td>300 to 800 MB</td></tr><tr><td>Realtime lights</td><td>4 to 8 visible</td><td>1 Directional + 0 to 2 extra</td><td>1 Directional Light, rest baked</td></tr></tbody></table></div></section>
+<section class="lvl" id="s4"><h2>Common mistakes and traps</h2><ul><li><b>Profiling in the Editor instead of a build:</b> Optimizing based on Editor FPS leads students to fix things that are already fast on device while missing real mobile or VR bottlenecks.</li><li><b>Leaving VSync confusion unchecked:</b> Seeing <code>WaitForTargetFPS</code> in the Profiler does not mean the game is slow; it means the frame finished early and is sleeping until the next display refresh.</li><li><b>Treating SetPass calls like Built-in RP:</b> In older Built-in RP, SetPass switches were often the worst CPU cost. In URP with SRP Batcher enabled, switching compatible materials is cheap, so focus on total CPU frame time and draw/batch counts instead of panicking over SetPass alone.</li><li><b>Forgetting shadow passes in Quest draw call counts:</b> Meta Quest guidelines count shadow map draw calls inside the 100 (Q2) or 200 (Q3) draw call budget. A scene with 90 opaque batches and 1 realtime shadow light can easily exceed 150 draw calls.</li></ul></section>
+<section class="lvl" id="s5"><h2>How to verify it worked</h2><ul><li><b>Confirm device connection:</b> In the Unity Profiler top bar, the target label shows your device model (for example <code>AndroidPlayer</code> or <code>Quest 3</code>), not <code>Editor</code>.</li><li><b>Compare before and after captures:</b> Save a Profiler capture (<code>.data</code> file) before an optimization pass, make one targeted change (such as baking lights or shrinking textures), build again, and verify that the bottleneck bar in <code>CPU Usage</code> or memory bar in <code>Memory Profiler</code> dropped below your frame budget.</li><li><b>Check Frame Debugger event count:</b> Confirm total draw events match your platform budget after enabling batching or culling.</li></ul></section>
+</main>
+<nav class="guide-nav" aria-label="Guide navigation"><a href="01-export-import.html">Previous: Level 1 - Export and import settings</a><a href="../index.html#measure">Back to main guide (Level 2)</a><a href="03-clean-models.html">Next: Level 3 - Clean models</a></nav>
+<footer><p>Checked in Unity 6000.3 (URP 17.3; GPU Occlusion Culling applies from 6000.1+) and Blender 4.2 or newer (checked in 5.3).</p></footer>
+</div>
+</body></html>
